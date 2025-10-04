@@ -2,9 +2,14 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>TamaGo - Ton Tamagotchi Moderne</title>
     <style>
+        html {
+            height: 100%;
+        }
         * {
             margin: 0;
             padding: 0;
@@ -19,6 +24,7 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
+            height: 100%;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -1672,6 +1678,10 @@
                 <span class="menu-btn-icon">💾</span>
                 <span>Charger une Partie</span>
             </button>
+            <button class="menu-btn" onclick="toggleFullScreen()">
+                <span class="menu-btn-icon">↔️</span>
+                <span>Plein Écran</span>
+            </button>
         </div>
     </div>
 
@@ -1998,6 +2008,31 @@
             if (confirm('Voulez-vous retourner au menu principal ?\n(Votre partie sera sauvegardée automatiquement)')) {
                 saveGameToSlot(currentSaveSlot);
                 backToMainMenu();
+            }
+        }
+
+        function toggleFullScreen() {
+            const elem = document.documentElement;
+            if (!document.fullscreenElement) {
+                if (elem.requestFullscreen) {
+                    elem.requestFullscreen();
+                } else if (elem.mozRequestFullScreen) { /* Firefox */
+                    elem.mozRequestFullScreen();
+                } else if (elem.webkitRequestFullscreen) { /* Chrome, Safari & Opera */
+                    elem.webkitRequestFullscreen();
+                } else if (elem.msRequestFullscreen) { /* IE/Edge */
+                    elem.msRequestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.mozCancelFullScreen) { /* Firefox */
+                    document.mozCancelFullScreen();
+                } else if (document.webkitExitFullscreen) { /* Chrome, Safari and Opera */
+                    document.webkitExitFullscreen();
+                } else if (document.msExitFullscreen) { /* IE/Edge */
+                    document.msExitFullscreen();
+                }
             }
         }
 
