@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Puissance 4 : Édition Spéciale</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        header p {
+            font-size: clamp(0.8rem, 2.5vw, 1rem);
+            opacity: 0.9;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            max-width: 100%;
+            width: 100%;
+        }
+
+        .game-modes {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid white;
+            border-radius: 25px;
+            color: white;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            touch-action: manipulation;
+        }
+
+        .mode-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .mode-btn:active {
+            transform: translateY(0);
+        }
+
+        .mode-btn.active {
+            background: white;
+            color: #6a11cb;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            flex: 1;
+            min-width: 140px;
+            justify-content: center;
+        }
+
+        .player-indicator {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            flex-shrink: 0;
+        }
+
+        .player1-indicator {
+            background: #ff4757;
+        }
+
+        .player2-indicator {
+            background: #ffa502;
+        }
+
+        .current-player {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .board-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 15px;
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(35px, 50px));
+            grid-template-rows: repeat(6, minmax(35px, 50px));
+            gap: 3px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px;
+            border-radius: 10px;
+            position: relative;
+            min-width: fit-content;
+        }
+
+        .cell {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            touch-action: manipulation;
+        }
+
+        .cell:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .cell:active {
+            transform: scale(0.95);
+        }
+
+        .cell.blocked {
+            background: rgba(100, 100, 100, 0.5);
+            cursor: not-allowed;
+            position: relative;
+        }
+
+        .cell.blocked::after {
+            content: "🔒";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: clamp(16px, 4vw, 24px);
+        }
+
+        .piece {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            animation: drop 0.5s ease-in-out;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .piece.player1 {
+            background: #ff4757;
+        }
+
+        .piece.player2 {
+            background: #ffa502;
+        }
+
+        .piece.floating {
+            animation: float 0.5s ease-in-out;
+        }
+
+        .piece.exploding {
+            animation: explode 0.5s ease-in-out forwards;
+        }
+
+        @keyframes drop {
+            0% {
+                transform: translateY(-250px);
+            }
+            80% {
+                transform: translateY(5px);
+            }
+            100% {
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes float {
+            0% {
+                transform: scale(0);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes explode {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.3);
+                opacity: 0.7;
+            }
+            100% {
+                transform: scale(0);
+                opacity: 0;
+            }
+        }
+
+        .powers-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .power-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+            touch-action: manipulation;
+        }
+
+        .power-card:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+        }
+
+        .power-card:active {
+            transform: translateY(0);
+        }
+
+        .power-card.active {
+            border-color: white;
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .power-card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .power-icon {
+            font-size: clamp(1.5rem, 5vw, 2rem);
+            margin-bottom: 3px;
+        }
+
+        .power-name {
+            font-weight: bold;
+            margin-bottom: 3px;
+            font-size: clamp(0.7rem, 2vw, 0.9rem);
+        }
+
+        .power-count {
+            font-size: clamp(0.6rem, 1.8vw, 0.8rem);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid white;
+            border-radius: 25px;
+            color: white;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            touch-action: manipulation;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            font-size: clamp(1rem, 4vw, 1.5rem);
+            text-align: center;
+            z-index: 1000;
+            display: none;
+            animation: fadeIn 0.5s ease;
+            max-width: 90%;
+            word-wrap: break-word;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -60%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        .rules {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: clamp(0.7rem, 2vw, 0.9rem);
+            line-height: 1.4;
+        }
+
+        .rules h3 {
+            margin-bottom: 8px;
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+        }
+
+        .rules ul {
+            margin-left: 15px;
+        }
+
+        .rules li {
+            margin-bottom: 4px;
+        }
+
+        .error-message {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid rgba(255, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            text-align: center;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        @media screen and (max-width: 320px) {
+            .board {
+                grid-template-columns: repeat(7, 30px);
+                grid-template-rows: repeat(6, 30px);
+                gap: 2px;
+                padding: 5px;
+            }
+        }
+
+        @media screen and (min-width: 321px) and (max-width: 480px) {
+            .board {
+                grid-template-columns: repeat(7, 40px);
+                grid-template-rows: repeat(6, 40px);
+                gap: 3px;
+                padding: 8px;
+            }
+        }
+
+        @media screen and (min-width: 481px) and (max-width: 768px) {
+            .board {
+                grid-template-columns: repeat(7, 45px);
+                grid-template-rows: repeat(6, 45px);
+                gap: 4px;
+                padding: 10px;
+            }
+        }
+
+        @media screen and (min-width: 769px) {
+            .board {
+                grid-template-columns: repeat(7, 60px);
+                grid-template-rows: repeat(6, 60px);
+                gap: 5px;
+                padding: 10px;
+            }
+
+            .powers-container {
+                display: flex;
+                justify-content: center;
+                gap: 20px;
+                max-width: none;
+            }
+
+            .power-card {
+                width: 150px;
+            }
+        }
+
+        @media screen and (orientation: landscape) and (max-height: 500px) {
+            body {
+                padding: 5px;
+            }
+
+            header {
+                margin-bottom: 10px;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+                margin-bottom: 2px;
+            }
+
+            .game-container {
+                padding: 10px;
+            }
+
+            .board {
+                grid-template-columns: repeat(7, 35px);
+                grid-template-rows: repeat(6, 35px);
+                gap: 2px;
+                padding: 5px;
+            }
+
+            .rules {
+                display: none;
+            }
+        }
+
+        @media (hover: none) {
+            .cell:hover {
+                background: rgba(255, 255, 255, 0.2);
+            }
+
+            .cell:active {
+                background: rgba(255, 255, 255, 0.4);
+            }
+
+            .power-card:hover {
+                background: rgba(255, 255, 255, 0.1);
+            }
+
+            .power-card:active {
+                background: rgba(255, 255, 255, 0.3);
+            }
+
+            .btn:hover {
+                background: rgba(255, 255, 255, 0.2);
+            }
+
+            .btn:active {
+                background: rgba(255, 255, 255, 0.4);
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>⚡ Puissance 4 : Édition Spéciale ⚡</h1>
+        <p>Utilisez des pouvoirs spéciaux pour battre votre adversaire !</p>
+    </header>
+
+    <main class="game-container">
+        <div class="error-message" id="error-message"></div>
+
+        <div class="game-modes">
+            <button class="mode-btn active" id="pvp-mode">Joueur vs Joueur</button>
+            <button class="mode-btn" id="ai-mode">Joueur vs IA</button>
+        </div>
+
+        <div class="game-info">
+            <div class="player-info current-player" id="player1-info">
+                <div class="player-indicator player1-indicator"></div>
+                <span>Joueur 1</span>
+            </div>
+            <div class="player-info" id="player2-info">
+                <div class="player-indicator player2-indicator"></div>
+                <span id="player2-name">Joueur 2</span>
+            </div>
+        </div>
+
+        <div class="powers-container" id="powers-container">
+            <div class="power-card" data-power="block">
+                <div class="power-icon">🔒</div>
+                <div class="power-name">Blocage</div>
+                <div class="power-count">Restant: <span id="block-count">1</span></div>
+            </div>
+            <div class="power-card" data-power="float">
+                <div class="power-icon">🎈</div>
+                <div class="power-name">Anti-gravité</div>
+                <div class="power-count">Restant: <span id="float-count">1</span></div>
+            </div>
+            <div class="power-card" data-power="bomb">
+                <div class="power-icon">💣</div>
+                <div class="power-name">Bombe</div>
+                <div class="power-count">Restant: <span id="bomb-count">1</span></div>
+            </div>
+        </div>
+
+        <div class="board-container">
+            <div class="board" id="board"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn" id="restart-btn">Nouvelle partie</button>
+        </div>
+
+        <div class="rules">
+            <h3>Règles du jeu</h3>
+            <ul>
+                <li>Alignez 4 jetons de votre couleur pour gagner</li>
+                <li><strong>🔒 Blocage:</strong> Bloquez une colonne 2 tours</li>
+                <li><strong>🎈 Anti-gravité:</strong> Jeton flottant</li>
+                <li><strong>💣 Bombe:</strong> Explose les jetons adjacents</li>
+                <li>Chaque pouvoir = 1 utilisation/partie</li>
+            </ul>
+        </div>
+    </main>
+
+    <div class="message" id="message"></div>
+
+    <script>
+        class ConnectFour {
+            constructor() {
+                this.board = [];
+                this.currentPlayer = 1;
+                this.gameMode = 'pvp';
+                this.gameActive = true;
+                this.selectedPower = null;
+                this.blockedColumns = new Map();
+                this.floatingMode = false;
+                this.bombMode = false;
+                this.aiTimeout = null;
+                this.isProcessing = false;
+                
+                this.powers = {
+                    1: { block: 1, float: 1, bomb: 1 },
+                    2: { block: 1, float: 1, bomb: 1 }
+                };
+                
+                this.eventListeners = new Map();
+                
+                try {
+                    this.init();
+                } catch (error) {
+                    this.handleError('Erreur lors de l\'initialisation du jeu', error);
+                }
+            }
+
+            init() {
+                this.setupBoard();
+                this.setupEventListeners();
+                this.resetGame();
+            }
+
+            setupBoard() {
+                try {
+                    const boardElement = document.getElementById('board');
+                    if (!boardElement) throw new Error('Élément board non trouvé');
+                    
+                    boardElement.innerHTML = '';
+                    
+                    for (let row = 0; row < 6; row++) {
+                        this.board[row] = [];
+                        for (let col = 0; col < 7; col++) {
+                            this.board[row][col] = 0;
+                            
+                            const cell = document.createElement('div');
+                            cell.className = 'cell';
+                            cell.dataset.row = row;
+                            cell.dataset.col = col;
+                            
+                            const clickHandler = (e) => {
+                                e.preventDefault();
+                                this.handleCellClick(row, col);
+                            };
+                            
+                            cell.addEventListener('click', clickHandler);
+                            cell.addEventListener('touchstart', clickHandler);
+                            
+                            this.eventListeners.set(cell, clickHandler);
+                            boardElement.appendChild(cell);
+                        }
+                    }
+                } catch (error) {
+                    this.handleError('Erreur lors de la création du plateau', error);
+                }
+            }
+
+            setupEventListeners() {
+                try {
+                    // Game mode buttons
+                    const pvpBtn = document.getElementById('pvp-mode');
+                    const aiBtn = document.getElementById('ai-mode');
+                    const restartBtn = document.getElementById('restart-btn');
+                    
+                    if (pvpBtn) {
+                        pvpBtn.addEventListener('click', () => this.setGameMode('pvp'));
+                    }
+                    if (aiBtn) {
+                        aiBtn.addEventListener('click', () => this.setGameMode('ai'));
+                    }
+                    if (restartBtn) {
+                        restartBtn.addEventListener('click', () => this.resetGame());
+                    }
+                    
+                    // Power cards
+                    document.querySelectorAll('.power-card').forEach(card => {
+                        const power = card.dataset.power;
+                        const powerHandler = (e) => {
+                            e.preventDefault();
+                            this.selectPower(power);
+                        };
+                        
+                        card.addEventListener('click', powerHandler);
+                        card.addEventListener('touchstart', powerHandler);
+                        
+                        this.eventListeners.set(card, powerHandler);
+                    });
+                } catch (error) {
+                    this.handleError('Erreur lors de la configuration des écouteurs', error);
+                }
+            }
+
+            setGameMode(mode) {
+                try {
+                    this.gameMode = mode;
+                    document.getElementById('pvp-mode').classList.toggle('active', mode === 'pvp');
+                    document.getElementById('ai-mode').classList.toggle('active', mode === 'ai');
+                    document.getElementById('player2-name').textContent = mode === 'ai' ? 'IA' : 'Joueur 2';
+                    this.resetGame();
+                } catch (error) {
+                    this.handleError('Erreur lors du changement de mode', error);
+                }
+            }
+
+            selectPower(power) {
+                try {
+                    if (!this.gameActive || this.isProcessing) return;
+                    
+                    if (this.powers[this.currentPlayer][power] <= 0) {
+                        this.showMessage('Ce pouvoir n\'est plus disponible !', 2000);
+                        return;
+                    }
+                    
+                    if (this.selectedPower === power) {
+                        this.selectedPower = null;
+                        this.floatingMode = false;
+                        this.bombMode = false;
+                        document.querySelectorAll('.power-card').forEach(card => {
+                            card.classList.remove('active');
+                        });
+                    } else {
+                        this.selectedPower = power;
+                        this.floatingMode = power === 'float';
+                        this.bombMode = power === 'bomb';
+                        
+                        document.querySelectorAll('.power-card').forEach(card => {
+                            card.classList.toggle('active', card.dataset.power === power);
+                        });
+                        
+                        const messages = {
+                            block: 'Cliquez sur une colonne pour la bloquer',
+                            float: 'Cliquez sur une case vide pour un jeton flottant',
+                            bomb: 'Cliquez sur un jeton pour l\'exploser'
+                        };
+                        
+                        this.showMessage(messages[power], 2000);
+                    }
+                } catch (error) {
+                    this.handleError('Erreur lors de la sélection du pouvoir', error);
+                }
+            }
+
+            handleCellClick(row, col) {
+                try {
+                    if (!this.gameActive || this.isProcessing) return;
+                    
+                    this.isProcessing = true;
+                    
+                    if (this.selectedPower) {
+                        this.usePower(row, col);
+                    } else {
+                        if (this.gameMode === 'ai' && this.currentPlayer === 2) {
+                            this.isProcessing = false;
+                            return;
+                        }
+                        this.makeMove(col);
+                    }
+                    
+                    setTimeout(() => {
+                        this.isProcessing = false;
+                    }, 100);
+                } catch (error) {
+                    this.isProcessing = false;
+                    this.handleError('Erreur lors du clic sur la cellule', error);
+                }
+            }
+
+            usePower(row, col) {
+                try {
+                    switch(this.selectedPower) {
+                        case 'block':
+                            this.blockColumn(col);
+                            break;
+                        case 'float':
+                            this.placeFloatingPiece(row, col);
+                            break;
+                        case 'bomb':
+                            this.explodePiece(row, col);
+                            break;
+                    }
+                } catch (error) {
+                    this.handleError('Erreur lors de l\'utilisation du pouvoir', error);
+                }
+            }
+
+            blockColumn(col) {
+                try {
+                    if (this.blockedColumns.has(col)) {
+                        this.showMessage('Cette colonne est déjà bloquée !', 2000);
+                        return;
+                    }
+                    
+                    this.blockedColumns.set(col, 2);
+                    this.powers[this.currentPlayer].block--;
+                    this.updatePowerUI();
+                    
+                    for (let row = 0; row < 6; row++) {
+                        const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                        if (cell) cell.classList.add('blocked');
+                    }
+                    
+                    this.showMessage(`Colonne ${col + 1} bloquée pour 2 tours !`, 2000);
+                    this.selectedPower = null;
+                    document.querySelectorAll('.power-card').forEach(card => {
+                        card.classList.remove('active');
+                    });
+                } catch (error) {
+                    this.handleError('Erreur lors du blocage de colonne', error);
+                }
+            }
+
+            placeFloatingPiece(row, col) {
+                try {
+                    if (this.board[row][col] !== 0) {
+                        this.showMessage('Cette case est déjà occupée !', 2000);
+                        return;
+                    }
+                    
+                    this.board[row][col] = this.currentPlayer;
+                    this.powers[this.currentPlayer].float--;
+                    this.updatePowerUI();
+                    
+                    const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                    if (cell) {
+                        const piece = document.createElement('div');
+                        piece.className = `piece player${this.currentPlayer} floating`;
+                        cell.appendChild(piece);
+                    }
+                    
+                    this.selectedPower = null;
+                    this.floatingMode = false;
+                    document.querySelectorAll('.power-card').forEach(card => {
+                        card.classList.remove('active');
+                    });
+                    
+                    if (this.checkWin(row, col)) {
+                        this.endGame(this.currentPlayer);
+                    } else {
+                        this.switchPlayer();
+                    }
+                } catch (error) {
+                    this.handleError('Erreur lors du placement du jeton flottant', error);
+                }
+            }
+
+            explodePiece(row, col) {
+                try {
+                    if (this.board[row][col] === 0) {
+                        this.showMessage('Il n\'y a pas de jeton à faire exploser !', 2000);
+                        return;
+                    }
+                    
+                    this.powers[this.currentPlayer].bomb--;
+                    this.updatePowerUI();
+                    
+                    const positions = [
+                        [row, col],
+                        [row-1, col], [row+1, col],
+                        [row, col-1], [row, col+1],
+                        [row-1, col-1], [row-1, col+1],
+                        [row+1, col-1], [row+1, col+1]
+                    ];
+                    
+                    positions.forEach(([r, c]) => {
+                        if (r >= 0 && r < 6 && c >= 0 && c < 7 && this.board[r][c] !== 0) {
+                            this.board[r][c] = 0;
+                            const cell = document.querySelector(`[data-row="${r}"][data-col="${c}"]`);
+                            if (cell) {
+                                const piece = cell.querySelector('.piece');
+                                if (piece) {
+                                    piece.classList.add('exploding');
+                                    setTimeout(() => {
+                                        if (piece.parentNode) {
+                                            piece.remove();
+                                        }
+                                    }, 500);
+                                }
+                            }
+                        }
+                    });
+                    
+                    setTimeout(() => {
+                        this.applyGravity();
+                    }, 600);
+                    
+                    this.selectedPower = null;
+                    this.bombMode = false;
+                    document.querySelectorAll('.power-card').forEach(card => {
+                        card.classList.remove('active');
+                    });
+                    
+                    setTimeout(() => {
+                        if (this.checkWinAfterGravity()) {
+                            this.endGame(this.currentPlayer);
+                        } else {
+                            this.switchPlayer();
+                        }
+                    }, 700);
+                } catch (error) {
+                    this.handleError('Erreur lors de l\'explosion', error);
+                }
+            }
+
+            applyGravity() {
+                try {
+                    for (let col = 0; col < 7; col++) {
+                        let emptyRow = 5;
+                        for (let row = 5; row >= 0; row--) {
+                            if (this.board[row][col] !== 0) {
+                                if (row !== emptyRow) {
+                                    this.board[emptyRow][col] = this.board[row][col];
+                                    this.board[row][col] = 0;
+                                    
+                                    const fromCell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                                    const toCell = document.querySelector(`[data-row="${emptyRow}"][data-col="${col}"]`);
+                                    
+                                    if (fromCell && toCell) {
+                                        const piece = fromCell.querySelector('.piece');
+                                        if (piece) {
+                                            toCell.appendChild(piece);
+                                        }
+                                    }
+                                }
+                                emptyRow--;
+                            }
+                        }
+                    }
+                } catch (error) {
+                    this.handleError('Erreur lors de l\'application de la gravité', error);
+                }
+            }
+
+            makeMove(col) {
+                try {
+                    if (this.blockedColumns.has(col)) {
+                        this.showMessage('Cette colonne est bloquée !', 2000);
+                        return;
+                    }
+                    
+                    let row = this.getLowestEmptyRow(col);
+                    if (row === -1) {
+                        this.showMessage('Cette colonne est pleine !', 2000);
+                        return;
+                    }
+                    
+                    this.board[row][col] = this.currentPlayer;
+                    
+                    const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                    if (cell) {
+                        const piece = document.createElement('div');
+                        piece.className = `piece player${this.currentPlayer}`;
+                        cell.appendChild(piece);
+                    }
+                    
+                    if (this.checkWin(row, col)) {
+                        this.endGame(this.currentPlayer);
+                    } else if (this.checkDraw()) {
+                        this.endGame(0);
+                    } else {
+                        this.switchPlayer();
+                    }
+                } catch (error) {
+                    this.handleError('Erreur lors du mouvement', error);
+                }
+            }
+
+            checkWin(row, col) {
+                try {
+                    const player = this.board[row][col];
+                    if (player === 0) return false;
+                    
+                    // Check all directions with optimized loop
+                    const directions = [
+                        [[0, 1], [0, -1]],  // Horizontal
+                        [[1, 0], [-1, 0]],  // Vertical
+                        [[1, 1], [-1, -1]], // Diagonal \
+                        [[1, -1], [-1, 1]]  // Diagonal /
+                    ];
+                    
+                    for (const direction of directions) {
+                        let count = 1;
+                        
+                        for (const [dr, dc] of direction) {
+                            let r = row + dr;
+                            let c = col + dc;
+                            
+                            while (r >= 0 && r < 6 && c >= 0 && c < 7 && this.board[r][c] === player) {
+                                count++;
+                                r += dr;
+                                c += dc;
+                            }
+                        }
+                        
+                        if (count >= 4) return true;
+                    }
+                    
+                    return false;
+                } catch (error) {
+                    this.handleError('Erreur lors de la vérification de victoire', error);
+                    return false;
+                }
+            }
+
+            checkWinAfterGravity() {
+                try {
+                    for (let row = 0; row < 6; row++) {
+                        for (let col = 0; col < 7; col++) {
+                            if (this.board[row][col] !== 0 && this.checkWin(row, col)) {
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
+                } catch (error) {
+                    this.handleError('Erreur lors de la vérification post-gravité', error);
+                    return false;
+                }
+            }
+
+            checkDraw() {
+                try {
+                    for (let row = 0; row < 6; row++) {
+                        for (let col = 0; col < 7; col++) {
+                            if (this.board[row][col] === 0) return false;
+                        }
+                    }
+                    return true;
+                } catch (error) {
+                    this.handleError('Erreur lors de la vérification de match nul', error);
+                    return false;
+                }
+            }
+
+            switchPlayer() {
+                try {
+                    // Update blocked columns
+                    for (let [col, turns] of this.blockedColumns.entries()) {
+                        turns--;
+                        if (turns <= 0) {
+                            this.blockedColumns.delete(col);
+                            for (let row = 0; row < 6; row++) {
+                                const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                                if (cell) cell.classList.remove('blocked');
+                            }
+                        } else {
+                            this.blockedColumns.set(col, turns);
+                        }
+                    }
+                    
+                    this.currentPlayer = this.currentPlayer === 1 ? 2 : 1;
+                    
+                    document.getElementById('player1-info').classList.toggle('current-player', this.currentPlayer === 1);
+                    document.getElementById('player2-info').classList.toggle('current-player', this.currentPlayer === 2);
+                    
+                    this.updatePowerUI();
+                    
+                    if (this.gameMode === 'ai' && this.currentPlayer === 2 && this.gameActive) {
+                        this.aiTimeout = setTimeout(() => this.makeAIMove(), 1000);
+                    }
+                } catch (error) {
+                    this.handleError('Erreur lors du changement de joueur', error);
+                }
+            }
+
+            makeAIMove() {
+                try {
+                    if (!this.gameActive || this.isProcessing) return;
+                    
+                    this.isProcessing = true;
+                    
+                    // Clear any existing timeout
+                    if (this.aiTimeout) {
+                        clearTimeout(this.aiTimeout);
+                        this.aiTimeout = null;
+                    }
+                    
+                    let bestMove = this.findBestMove();
+                    
+                    // Use powers strategically
+                    if (Math.random() < 0.3 && this.powers[2].block > 0) {
+                        let dangerousCol = this.findDangerousColumn();
+                        if (dangerousCol !== -1) {
+                            this.selectPower('block');
+                            this.blockColumn(dangerousCol);
+                            setTimeout(() => {
+                                this.isProcessing = false;
+                                this.makeAIMove();
+                            }, 1500);
+                            return;
+                        }
+                    }
+                    
+                    if (Math.random() < 0.2 && this.powers[2].bomb > 0) {
+                        let target = this.findBombTarget();
+                        if (target) {
+                            this.selectPower('bomb');
+                            this.explodePiece(target.row, target.col);
+                            setTimeout(() => {
+                                this.isProcessing = false;
+                                this.makeAIMove();
+                            }, 1500);
+                            return;
+                        }
+                    }
+                    
+                    if (bestMove !== -1) {
+                        this.makeMove(bestMove);
+                    } else {
+                        // If no valid move, end game as draw
+                        this.endGame(0);
+                    }
+                    
+                    setTimeout(() => {
+                        this.isProcessing = false;
+                    }, 100);
+                } catch (error) {
+                    this.isProcessing = false;
+                    this.handleError('Erreur lors du mouvement de l\'IA', error);
+                }
+            }
+
+            findBestMove() {
+                try {
+                    // Check if AI can win
+                    for (let col = 0; col < 7; col++) {
+                        if (this.blockedColumns.has(col)) continue;
+                        
+                        let row = this.getLowestEmptyRow(col);
+                        if (row === -1) continue;
+                        
+                        this.board[row][col] = 2;
+                        if (this.checkWin(row, col)) {
+                            this.board[row][col] = 0;
+                            return col;
+                        }
+                        this.board[row][col] = 0;
+                    }
+                    
+                    // Block player from winning
+                    for (let col = 0; col < 7; col++) {
+                        if (this.blockedColumns.has(col)) continue;
+                        
+                        let row = this.getLowestEmptyRow(col);
+                        if (row === -1) continue;
+                        
+                        this.board[row][col] = 1;
+                        if (this.checkWin(row, col)) {
+                            this.board[row][col] = 0;
+                            return col;
+                        }
+                        this.board[row][col] = 0;
+                    }
+                    
+                    // Prefer center columns
+                    const preferredCols = [3, 2, 4, 1, 5, 0, 6];
+                    for (let col of preferredCols) {
+                        if (this.blockedColumns.has(col)) continue;
+                        if (this.getLowestEmptyRow(col) !== -1) {
+                            return col;
+                        }
+                    }
+                    
+                    return -1;
+                } catch (error) {
+                    this.handleError('Erreur lors de la recherche du meilleur mouvement', error);
+                    return -1;
+                }
+            }
+
+            findDangerousColumn() {
+                try {
+                    for (let col = 0; col < 7; col++) {
+                        if (this.blockedColumns.has(col)) continue;
+                        
+                        let count = 0;
+                        for (let row = 0; row < 6; row++) {
+                            if (this.board[row][col] === 1) count++;
+                        }
+                        if (count >= 2) return col;
+                    }
+                    return -1;
+                } catch (error) {
+                    this.handleError('Erreur lors de la recherche de colonne dangereuse', error);
+                    return -1;
+                }
+            }
+
+            findBombTarget() {
+                try {
+                    for (let row = 0; row < 6; row++) {
+                        for (let col = 0; col < 7; col++) {
+                            if (this.board[row][col] === 1) {
+                                let adjacentCount = 0;
+                                const positions = [
+                                    [row-1, col], [row+1, col],
+                                    [row, col-1], [row, col+1],
+                                    [row-1, col-1], [row-1, col+1],
+                                    [row+1, col-1], [row+1, col+1]
+                                ];
+                                
+                                positions.forEach(([r, c]) => {
+                                    if (r >= 0 && r < 6 && c >= 0 && c < 7 && this.board[r][c] === 1) {
+                                        adjacentCount++;
+                                    }
+                                });
+                                
+                                if (adjacentCount >= 2) {
+                                    return { row, col };
+                                }
+                            }
+                        }
+                    }
+                    return null;
+                } catch (error) {
+                    this.handleError('Erreur lors de la recherche de cible bombe', error);
+                    return null;
+                }
+            }
+
+            getLowestEmptyRow(col) {
+                try {
+                    for (let row = 5; row >= 0; row--) {
+                        if (this.board[row][col] === 0) return row;
+                    }
+                    return -1;
+                } catch (error) {
+                    this.handleError('Erreur lors de la recherche de ligne vide', error);
+                    return -1;
+                }
+            }
+
+            updatePowerUI() {
+                try {
+                    const blockCount = document.getElementById('block-count');
+                    const floatCount = document.getElementById('float-count');
+                    const bombCount = document.getElementById('bomb-count');
+                    
+                    if (blockCount) blockCount.textContent = this.powers[this.currentPlayer].block;
+                    if (floatCount) floatCount.textContent = this.powers[this.currentPlayer].float;
+                    if (bombCount) bombCount.textContent = this.powers[this.currentPlayer].bomb;
+                    
+                    document.querySelectorAll('.power-card').forEach(card => {
+                        const power = card.dataset.power;
+                        if (this.powers[this.currentPlayer][power] <= 0) {
+                            card.classList.add('disabled');
+                        } else {
+                            card.classList.remove('disabled');
+                        }
+                    });
+                } catch (error) {
+                    this.handleError('Erreur lors de la mise à jour de l\'UI des pouvoirs', error);
+                }
+            }
+
+            endGame(winner) {
+                try {
+                    this.gameActive = false;
+                    
+                    // Clear AI timeout
+                    if (this.aiTimeout) {
+                        clearTimeout(this.aiTimeout);
+                        this.aiTimeout = null;
+                    }
+                    
+                    let message;
+                    if (winner === 0) {
+                        message = 'Match nul !';
+                    } else {
+                        const winnerName = winner === 1 ? 'Joueur 1' : (this.gameMode === 'ai' ? 'IA' : 'Joueur 2');
+                        message = `🎉 ${winnerName} a gagné ! 🎉`;
+                    }
+                    
+                    this.showMessage(message, 0);
+                } catch (error) {
+                    this.handleError('Erreur lors de la fin de partie', error);
+                }
+            }
+
+            showMessage(text, duration) {
+                try {
+                    const messageElement = document.getElementById('message');
+                    if (messageElement) {
+                        messageElement.textContent = text;
+                        messageElement.classList.add('show');
+                        
+                        if (duration > 0) {
+                            setTimeout(() => {
+                                messageElement.classList.remove('show');
+                            }, duration);
+                        }
+                    }
+                } catch (error) {
+                    this.handleError('Erreur lors de l\'affichage du message', error);
+                }
+            }
+
+            handleError(message, error) {
+                console.error(message, error);
+                
+                const errorElement = document.getElementById('error-message');
+                if (errorElement) {
+                    errorElement.textContent = `${message}: ${error.message}`;
+                    errorElement.classList.add('show');
+                    
+                    setTimeout(() => {
+                        errorElement.classList.remove('show');
+                    }, 5000);
+                }
+                
+                // Try to recover game state
+                try {
+                    this.gameActive = false;
+                    this.isProcessing = false;
+                    if (this.aiTimeout) {
+                        clearTimeout(this.aiTimeout);
+                        this.aiTimeout = null;
+                    }
+                } catch (e) {
+                    console.error('Erreur lors de la récupération:', e);
+                }
+            }
+
+            resetGame() {
+                try {
+                    // Clear AI timeout
+                    if (this.aiTimeout) {
+                        clearTimeout(this.aiTimeout);
+                        this.aiTimeout = null;
+                    }
+                    
+                    // Reset board
+                    for (let row = 0; row < 6; row++) {
+                        for (let col = 0; col < 7; col++) {
+                            this.board[row][col] = 0;
+                            const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                            if (cell) {
+                                cell.innerHTML = '';
+                                cell.classList.remove('blocked');
+                            }
+                        }
+                    }
+                    
+                    // Reset game state
+                    this.currentPlayer = 1;
+                    this.gameActive = true;
+                    this.selectedPower = null;
+                    this.blockedColumns.clear();
+                    this.floatingMode = false;
+                    this.bombMode = false;
+                    this.isProcessing = false;
+                    
+                    // Reset powers
+                    this.powers = {
+                        1: { block: 1, float: 1, bomb: 1 },
+                        2: { block: 1, float: 1, bomb: 1 }
+                    };
+                    
+                    // Reset UI
+                    const player1Info = document.getElementById('player1-info');
+                    const player2Info = document.getElementById('player2-info');
+                    const messageElement = document.getElementById('message');
+                    const errorElement = document.getElementById('error-message');
+                    
+                    if (player1Info) player1Info.classList.add('current-player');
+                    if (player2Info) player2Info.classList.remove('current-player');
+                    if (messageElement) messageElement.classList.remove('show');
+                    if (errorElement) errorElement.classList.remove('show');
+                    
+                    document.querySelectorAll('.power-card').forEach(card => {
+                        card.classList.remove('active', 'disabled');
+                    });
+                    
+                    this.updatePowerUI();
+                } catch (error) {
+                    this.handleError('Erreur lors de la réinitialisation du jeu', error);
+                }
+            }
+
+            destroy() {
+                try {
+                    // Clear timeout
+                    if (this.aiTimeout) {
+                        clearTimeout(this.aiTimeout);
+                        this.aiTimeout = null;
+                    }
+                    
+                    // Remove all event listeners
+                    this.eventListeners.forEach((handler, element) => {
+                        element.removeEventListener('click', handler);
+                        element.removeEventListener('touchstart', handler);
+                    });
+                    
+                    this.eventListeners.clear();
+                } catch (error) {
+                    console.error('Erreur lors de la destruction du jeu:', error);
+                }
+            }
+        }
+
+        // Initialize the game with error handling
+        let game = null;
+        
+        try {
+            game = new ConnectFour();
+            
+            // Add global error handler
+            window.addEventListener('error', (event) => {
+                console.error('Erreur globale:', event.error);
+                if (game) {
+                    game.handleError('Une erreur inattendue est survenue', event.error);
+                }
+            });
+            
+            // Add cleanup on page unload
+            window.addEventListener('beforeunload', () => {
+                if (game) {
+                    game.destroy();
+                }
+            });
+        } catch (error) {
+            console.error('Erreur critique lors de l\'initialisation:', error);
+            document.body.innerHTML = `
+                <div style="padding: 20px; text-align: center; color: white;">
+                    <h2>Erreur de chargement</h2>
+                    <p>Le jeu n'a pas pu être initialisé. Veuillez recharger la page.</p>
+                    <button onclick="location.reload()" style="padding: 10px 20px; margin-top: 10px; background: white; color: #6a11cb; border: none; border-radius: 5px; cursor: pointer;">
+                        Recharger
+                    </button>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
