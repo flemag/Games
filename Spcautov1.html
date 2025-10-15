@@ -1,0 +1,3671 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outil de Suivi et d'Analyse SPC</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.0/dist/chartjs-plugin-zoom.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #0d6efd;
+            --secondary-color: #6c757d;
+            --success-color: #198754;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --info-color: #0dcaf0;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+        }
+
+        .navbar {
+            background-color: var(--primary-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+
+        .nav-link {
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover {
+            transform: translateY(-2px);
+        }
+
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: bold;
+            border-radius: 10px 10px 0 0 !important;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .btn-primary:hover {
+            background-color: #0b5ed7;
+            border-color: #0a58ca;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+
+        .status-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+
+        .status-green {
+            background-color: var(--success-color);
+        }
+
+        .status-red {
+            background-color: var(--danger-color);
+        }
+
+        .dashboard-table {
+            overflow-x: auto;
+        }
+
+        .dashboard-table table {
+            min-width: 800px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 30px;
+        }
+
+        .week-navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .week-display {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .spc-radio {
+            margin-right: 15px;
+        }
+
+        .spc-radio label {
+            margin-left: 5px;
+            cursor: pointer;
+        }
+
+        .form-section {
+            margin-bottom: 25px;
+        }
+
+        .form-section-title {
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 5px;
+        }
+
+        .tab-content {
+            padding-top: 20px;
+        }
+
+        .nav-tabs .nav-link.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+        }
+
+        .custom-toast {
+            min-width: 300px;
+        }
+
+        .metric-input {
+            max-width: 120px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading-spinner.active {
+            display: block;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .chart-type-selector {
+            margin-bottom: 15px;
+        }
+
+        .chart-tabs {
+            margin-bottom: 20px;
+        }
+
+        .metric-group {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .metric-group h6 {
+            color: var(--primary-color);
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .dropdown-menu {
+            min-width: 200px;
+        }
+
+        .dropdown-item {
+            padding: 8px 16px;
+        }
+
+        .dropdown-item i {
+            margin-right: 8px;
+        }
+
+        .period-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .period-btn {
+            flex: 1;
+        }
+
+        .period-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .chart-filters {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .data-management {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .data-management h5 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .validation-errors {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .validation-errors h5 {
+            color: #721c24;
+            margin-bottom: 10px;
+        }
+
+        .error-item {
+            background-color: white;
+            border: 1px solid #f5c6cb;
+            border-radius: 4px;
+            padding: 8px;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .error-item .error-details {
+            color: #721c24;
+            font-weight: bold;
+        }
+
+        .error-item .error-actions {
+            margin-top: 5px;
+        }
+
+        /* Nouveaux styles pour les fonctionnalités améliorées des graphiques */
+        .chart-view-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .view-btn {
+            flex: 1;
+            padding: 8px 15px;
+            border: 1px solid var(--primary-color);
+            background-color: white;
+            color: var(--primary-color);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .view-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .view-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .chart-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .zoom-controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .zoom-btn {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--secondary-color);
+            background-color: white;
+            color: var(--secondary-color);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .zoom-btn:hover {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .export-btn {
+            padding: 8px 15px;
+            border: 1px solid var(--success-color);
+            background-color: white;
+            color: var(--success-color);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .export-btn:hover {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .data-table-container {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .data-table {
+            font-size: 0.9rem;
+        }
+
+        .data-table th {
+            position: sticky;
+            top: 0;
+            background-color: var(--primary-color);
+            color: white;
+            z-index: 10;
+        }
+
+        .data-point-details {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .data-point-details h5 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .detail-row {
+            display: flex;
+            margin-bottom: 8px;
+        }
+
+        .detail-label {
+            font-weight: bold;
+            width: 150px;
+        }
+
+        .detail-value {
+            flex: 1;
+        }
+
+        .chart-tooltip {
+            position: absolute;
+            background-color: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            pointer-events: none;
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        .advanced-filters {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .advanced-filters h5 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: end;
+        }
+
+        .filter-group {
+            flex: 1;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .range-slider {
+            width: 100%;
+        }
+
+        .range-values {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+            font-size: 0.85rem;
+        }
+
+        .tole-inputs {
+            display: flex;
+            gap: 10px;
+        }
+
+        .tole-input-group {
+            flex: 1;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-table {
+                font-size: 0.85rem;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+            
+            .period-selector {
+                flex-direction: column;
+            }
+            
+            .chart-view-selector {
+                flex-direction: column;
+            }
+            
+            .filter-row {
+                flex-direction: column;
+            }
+            
+            .tole-inputs {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#" data-page="dashboard">
+                <i class="bi bi-graph-up"></i> Outil SPC
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" data-page="dashboard">
+                            <i class="bi bi-speedometer2"></i> Tableau de Bord
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-page="saisie">
+                            <i class="bi bi-pencil-square"></i> Saisie de Données
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-page="graphiques">
+                            <i class="bi bi-bar-chart-line"></i> Graphiques
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-page="validation">
+                            <i class="bi bi-shield-check"></i> Validation
+                        </a>
+                    </li>
+                </ul>
+                <div class="dropdown">
+                    <button class="btn btn-outline-light dropdown-toggle" type="button" id="quickAccessDropdown" data-bs-toggle="dropdown">
+                        <i class="bi bi-grid-3x3-gap"></i> Accès Rapide
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#" data-page="dashboard"><i class="bi bi-speedometer2"></i> Tableau de Bord</a></li>
+                        <li><a class="dropdown-item" href="#" data-page="saisie"><i class="bi bi-pencil-square"></i> Saisie de Données</a></li>
+                        <li><a class="dropdown-item" href="#" data-page="graphiques"><i class="bi bi-bar-chart-line"></i> Graphiques</a></li>
+                        <li><a class="dropdown-item" href="#" data-page="validation"><i class="bi bi-shield-check"></i> Validation des données</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#" id="exportData"><i class="bi bi-download"></i> Exporter les données</a></li>
+                        <li><a class="dropdown-item" href="#" id="importData"><i class="bi bi-upload"></i> Importer des données</a></li>
+                    </ul>
+                </div>
+                <input type="file" id="importFile" accept=".json" style="display: none;">
+            </div>
+        </div>
+    </nav>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+
+    <!-- Main Content -->
+    <div class="container-fluid mt-4">
+        <!-- Dashboard Page -->
+        <div id="dashboard-page" class="page-content">
+            <div class="row mb-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-speedometer2"></i> Tableau de Bord SPC</span>
+                            <button class="btn btn-sm btn-light" id="refreshDashboard">
+                                <i class="bi bi-arrow-clockwise"></i> Actualiser
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="filterPoste">Filtrer par poste:</label>
+                                        <select class="form-select" id="filterPoste">
+                                            <option value="">Tous les postes</option>
+                                            <option value="Matin">Matin</option>
+                                            <option value="Après-midi">Après-midi</option>
+                                            <option value="Nuit">Nuit</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="filterEquipe">Filtrer par équipe:</label>
+                                        <select class="form-select" id="filterEquipe">
+                                            <option value="">Toutes les équipes</option>
+                                            <option value="A">Équipe A</option>
+                                            <option value="B">Équipe B</option>
+                                            <option value="C">Équipe C</option>
+                                            <option value="D">Équipe D</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="filterDate">Filtrer par date:</label>
+                                        <input type="date" class="form-control" id="filterDate">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="filterStatus">Filtrer par statut:</label>
+                                        <select class="form-select" id="filterStatus">
+                                            <option value="">Tous les statuts</option>
+                                            <option value="complete">Complets</option>
+                                            <option value="incomplete">Incomplets</option>
+                                            <option value="errors">Avec erreurs</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="dashboard-table">
+                                <table class="table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Poste</th>
+                                            <th>Équipe</th>
+                                            <th>SPC 1</th>
+                                            <th>SPC 2</th>
+                                            <th>SPC 3</th>
+                                            <th>Validation</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dashboardTableBody">
+                                        <!-- Table rows will be populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="text-center mt-3">
+                                <button class="btn btn-primary" id="viewChartsBtn">
+                                    <i class="bi bi-bar-chart-line"></i> Voir les Graphiques
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics Cards -->
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="card-title">Total des Relevés</h5>
+                            <h2 class="text-primary" id="totalReleves">0</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="card-title">SPC Complets</h5>
+                            <h2 class="text-success" id="spcComplets">0</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="card-title">SPC Incomplets</h5>
+                            <h2 class="text-danger" id="spcIncomplets">0</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="card-title">Erreurs de validation</h5>
+                            <h2 class="text-warning" id="validationErrors">0</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Saisie Page -->
+        <div id="saisie-page" class="page-content hidden">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <i class="bi bi-pencil-square"></i> Saisie de Données SPC
+                        </div>
+                        <div class="card-body">
+                            <form id="spcForm">
+                                <!-- SPC Selection -->
+                                <div class="form-section">
+                                    <div class="form-section-title">Sélection SPC</div>
+                                    <div class="form-check form-check-inline spc-radio">
+                                        <input class="form-check-input" type="radio" name="spcSelection" id="spc1" value="1" checked>
+                                        <label class="form-check-label" for="spc1">1er SPC</label>
+                                    </div>
+                                    <div class="form-check form-check-inline spc-radio">
+                                        <input class="form-check-input" type="radio" name="spcSelection" id="spc2" value="2">
+                                        <label class="form-check-label" for="spc2">2e SPC</label>
+                                    </div>
+                                    <div class="form-check form-check-inline spc-radio">
+                                        <input class="form-check-input" type="radio" name="spcSelection" id="spc3" value="3">
+                                        <label class="form-check-label" for="spc3">3e SPC</label>
+                                    </div>
+                                </div>
+
+                                <!-- Identification -->
+                                <div class="form-section">
+                                    <div class="form-section-title">Identification</div>
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="form-group">
+                                                <label for="date">Date</label>
+                                                <input type="date" class="form-control" id="date" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-group">
+                                                <label for="poste">Poste</label>
+                                                <select class="form-select" id="poste" required>
+                                                    <option value="">Sélectionner un poste</option>
+                                                    <option value="Matin">Matin</option>
+                                                    <option value="Après-midi">Après-midi</option>
+                                                    <option value="Nuit">Nuit</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-group">
+                                                <label for="equipe">Équipe</label>
+                                                <select class="form-select" id="equipe" required>
+                                                    <option value="">Sélectionner une équipe</option>
+                                                    <option value="A">Équipe A</option>
+                                                    <option value="B">Équipe B</option>
+                                                    <option value="C">Équipe C</option>
+                                                    <option value="D">Équipe D</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Metrics Lm-Lv -->
+                                <div class="form-section">
+                                    <div class="form-section-title">Métriques Lm-Lv</div>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="metric-group">
+                                                <h6>Moyenne</h6>
+                                                <div class="row">
+                                                    <div class="col-md-12">
+                                                        <div class="form-group">
+                                                            <label for="moyLmLv">Moy(Lm-Lv)</label>
+                                                            <input type="number" step="0.01" class="form-control metric-input" id="moyLmLv">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="metric-group">
+                                                <h6>Étendue</h6>
+                                                <div class="row">
+                                                    <div class="col-md-12">
+                                                        <div class="form-group">
+                                                            <label for="etdLmLv">Etd(Lm-Lv)</label>
+                                                            <input type="number" step="0.01" class="form-control metric-input" id="etdLmLv">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Metrics Ld-Lr -->
+                                <div class="form-section">
+                                    <div class="form-section-title">Métriques Ld-Lr</div>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="metric-group">
+                                                <h6>Moyenne</h6>
+                                                <div class="row">
+                                                    <div class="col-md-12">
+                                                        <div class="form-group">
+                                                            <label for="moyLdLr">Moy(Ld-Lr)</label>
+                                                            <input type="number" step="0.01" class="form-control metric-input" id="moyLdLr">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="metric-group">
+                                                <h6>Étendue</h6>
+                                                <div class="row">
+                                                    <div class="col-md-12">
+                                                        <div class="form-group">
+                                                            <label for="etdLdLr">Etd(Ld-Lr)</label>
+                                                            <input type="number" step="0.01" class="form-control metric-input" id="etdLdLr">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Metrics Largeur -->
+                                <div class="form-section">
+                                    <div class="form-section-title">Métriques Largeur</div>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="metric-group">
+                                                <h6>Moyenne</h6>
+                                                <div class="row">
+                                                    <div class="col-md-12">
+                                                        <div class="form-group">
+                                                            <label for="moyLargeur">Moy(largeur)</label>
+                                                            <input type="number" step="0.01" class="form-control metric-input" id="moyLargeur">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="metric-group">
+                                                <h6>Étendue</h6>
+                                                <div class="row">
+                                                    <div class="col-md-12">
+                                                        <div class="form-group">
+                                                            <label for="etdLargeur">Etd(largeur)</label>
+                                                            <input type="number" step="0.01" class="form-control metric-input" id="etdLargeur">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Informations Complémentaires -->
+                                <div class="form-section">
+                                    <div class="form-section-title">Informations Complémentaires</div>
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="metric-group">
+                                                <h6>N° Tôle</h6>
+                                                <div class="tole-inputs">
+                                                    <div class="tole-input-group">
+                                                        <div class="form-group">
+                                                            <label for="tole1">Tôle 1</label>
+                                                            <input type="text" class="form-control" id="tole1">
+                                                        </div>
+                                                    </div>
+                                                    <div class="tole-input-group">
+                                                        <div class="form-group">
+                                                            <label for="tole2">Tôle 2</label>
+                                                            <input type="text" class="form-control" id="tole2">
+                                                        </div>
+                                                    </div>
+                                                    <div class="tole-input-group">
+                                                        <div class="form-group">
+                                                            <label for="tole3">Tôle 3</label>
+                                                            <input type="text" class="form-control" id="tole3">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="metric-group">
+                                                <h6>HQT</h6>
+                                                <div class="row">
+                                                    <div class="col-md-4">
+                                                        <div class="form-group">
+                                                            <label for="hqt1">HQT 1</label>
+                                                            <input type="number" step="0.01" class="form-control metric-input" id="hqt1">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="form-group">
+                                                            <label for="hqt2">HQT 2</label>
+                                                            <input type="number" step="0.01" class="form-control metric-input" id="hqt2">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="form-group">
+                                                            <label for="hqt3">HQT 3</label>
+                                                            <input type="number" step="0.01" class="form-control metric-input" id="hqt3">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="metric-group">
+                                                <h6>HQP</h6>
+                                                <div class="row">
+                                                    <div class="col-md-4">
+                                                        <div class="form-group">
+                                                            <label for="hqp1">HQP 1</label>
+                                                            <input type="number" step="0.01" class="form-control metric-input" id="hqp1">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="form-group">
+                                                            <label for="hqp2">HQP 2</label>
+                                                            <input type="number" step="0.01" class="form-control metric-input" id="hqp2">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="form-group">
+                                                            <label for="hqp3">HQP 3</label>
+                                                            <input type="number" step="0.01" class="form-control metric-input" id="hqp3">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="form-section">
+                                    <div class="d-flex justify-content-between">
+                                        <button type="button" class="btn btn-secondary" id="clearForm">
+                                            <i class="bi bi-x-circle"></i> Effacer
+                                        </button>
+                                        <div>
+                                            <button type="button" class="btn btn-danger me-2" id="deleteEntry">
+                                                <i class="bi bi-trash"></i> Supprimer
+                                            </button>
+                                            <button type="submit" class="btn btn-primary">
+                                                <i class="bi bi-check-circle"></i> Valider
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Validation Page -->
+        <div id="validation-page" class="page-content hidden">
+            <div class="row mb-4">
+                <div class="col-md-12">
+                    <div class="data-management">
+                        <h5><i class="bi bi-shield-check"></i> Gestion des données</h5>
+                        <p>Cette page vous permet de valider et nettoyer les données erronées dans votre base de données SPC.</p>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-warning" id="validateAllData">
+                                <i class="bi bi-search"></i> Valider toutes les données
+                            </button>
+                            <button class="btn btn-danger" id="clearAllData">
+                                <i class="bi bi-trash3"></i> Effacer toutes les données
+                            </button>
+                            <button class="btn btn-info" id="generateTestData">
+                                <i class="bi bi-database-add"></i> Générer des données de test
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="validation-errors" id="validationErrorsContainer">
+                        <h5><i class="bi bi-exclamation-triangle"></i> Erreurs de validation</h5>
+                        <div id="errorsList">
+                            <!-- Errors will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <i class="bi bi-list-check"></i> Rapport de validation
+                        </div>
+                        <div class="card-body">
+                            <div id="validationReport">
+                                <!-- Validation report will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graphiques Page -->
+        <div id="graphiques-page" class="page-content hidden">
+            <div class="row mb-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <i class="bi bi-bar-chart-line"></i> Navigation Graphiques
+                        </div>
+                        <div class="card-body">
+                            <div class="week-navigation">
+                                <button class="btn btn-outline-primary" id="prevPeriod">
+                                    <i class="bi bi-chevron-left"></i> Période précédente
+                                </button>
+                                <div class="week-display" id="weekDisplay">
+                                    <!-- Week display will be populated by JavaScript -->
+                                </div>
+                                <button class="btn btn-outline-primary" id="nextPeriod">
+                                    Période suivante <i class="bi bi-chevron-right"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Period Selector -->
+                            <div class="period-selector">
+                                <button class="btn btn-outline-primary period-btn active" data-period="week">7 jours</button>
+                                <button class="btn btn-outline-primary period-btn" data-period="month">1 mois</button>
+                                <button class="btn btn-outline-primary period-btn" data-period="quarter">3 mois</button>
+                                <button class="btn btn-outline-primary period-btn" data-period="year">1 an</button>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <button class="btn btn-outline-primary w-100 mb-2 chart-nav-btn" data-chart="lm-lv">
+                                        <i class="bi bi-graph-up"></i> Graphiques Lm-Lv
+                                    </button>
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-outline-primary w-100 mb-2 chart-nav-btn" data-chart="ld-lr">
+                                        <i class="bi bi-graph-up"></i> Graphiques Ld-Lr
+                                    </button>
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-outline-primary w-100 mb-2 chart-nav-btn" data-chart="largeur">
+                                        <i class="bi bi-graph-up"></i> Graphiques Largeur
+                                    </button>
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-outline-primary w-100 mb-2 chart-nav-btn" data-chart="hqt-hqp">
+                                        <i class="bi bi-bar-chart"></i> Graphiques HQT-HQP
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart Content -->
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header" id="chartTitle">
+                            <!-- Chart title will be populated by JavaScript -->
+                        </div>
+                        <div class="card-body">
+                            <!-- Chart View Selector -->
+                            <div class="chart-view-selector">
+                                <button class="view-btn active" id="classicViewBtn">
+                                    <i class="bi bi-bar-chart-line"></i> Vue Classique
+                                </button>
+                                <button class="view-btn" id="detailedViewBtn">
+                                    <i class="bi bi-table"></i> Vue Détaillée
+                                </button>
+                            </div>
+                            
+                            <!-- Chart Filters -->
+                            <div class="chart-filters">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="chartPosteFilter">Filtrer par poste:</label>
+                                            <select class="form-select" id="chartPosteFilter" disabled>
+                                                <option value="">Tous les postes (Affichage Chronologique)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="chartEquipeFilter">Filtrer par équipe:</label>
+                                            <select class="form-select" id="chartEquipeFilter">
+                                                <option value="">Toutes les équipes (Moyenne)</option>
+                                                <option value="A">Équipe A</option>
+                                                <option value="B">Équipe B</option>
+                                                <option value="C">Équipe C</option>
+                                                <option value="D">Équipe D</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Advanced Filters (initially hidden) -->
+                            <div class="advanced-filters hidden" id="advancedFilters">
+                                <h5><i class="bi bi-funnel"></i> Filtres Avancés</h5>
+                                <div class="filter-row">
+                                    <div class="filter-group">
+                                        <label for="minValueFilter">Valeur minimale:</label>
+                                        <input type="number" class="form-control" id="minValueFilter" step="0.01">
+                                    </div>
+                                    <div class="filter-group">
+                                        <label for="maxValueFilter">Valeur maximale:</label>
+                                        <input type="number" class="form-control" id="maxValueFilter" step="0.01">
+                                    </div>
+                                    <div class="filter-group">
+                                        <label for="outlierFilter">Afficher les valeurs aberrantes:</label>
+                                        <select class="form-select" id="outlierFilter">
+                                            <option value="all">Toutes les valeurs</option>
+                                            <option value="hide">Masquer les valeurs aberrantes</option>
+                                            <option value="highlight">Mettre en évidence les valeurs aberrantes</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="filter-row">
+                                    <div class="filter-group">
+                                        <label for="smoothingFilter">Lissage des données:</label>
+                                        <select class="form-select" id="smoothingFilter">
+                                            <option value="none">Aucun</option>
+                                            <option value="light">Léger</option>
+                                            <option value="medium">Moyen</option>
+                                            <option value="strong">Fort</option>
+                                        </select>
+                                    </div>
+                                    <div class="filter-group">
+                                        <label for="trendLineFilter">Afficher la ligne de tendance:</label>
+                                        <select class="form-select" id="trendLineFilter">
+                                            <option value="none">Aucune</option>
+                                            <option value="linear">Linéaire</option>
+                                            <option value="polynomial">Polynomiale</option>
+                                        </select>
+                                    </div>
+                                    <div class="filter-group">
+                                        <button class="btn btn-primary" id="applyAdvancedFilters">
+                                            <i class="bi bi-check-circle"></i> Appliquer les filtres
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Chart Controls -->
+                            <div class="chart-controls">
+                                <div class="zoom-controls">
+                                    <button class="zoom-btn" id="zoomInBtn" title="Zoom avant">
+                                        <i class="bi bi-zoom-in"></i>
+                                    </button>
+                                    <button class="zoom-btn" id="zoomOutBtn" title="Zoom arrière">
+                                        <i class="bi bi-zoom-out"></i>
+                                    </button>
+                                    <button class="zoom-btn" id="resetZoomBtn" title="Réinitialiser le zoom">
+                                        <i class="bi bi-arrows-fullscreen"></i>
+                                    </button>
+                                    <button class="zoom-btn" id="panBtn" title="Activer/Désactiver le panoramique">
+                                        <i class="bi bi-hand-index"></i>
+                                    </button>
+                                </div>
+                                <div>
+                                    <button class="export-btn" id="exportChartBtn" title="Exporter le graphique">
+                                        <i class="bi bi-download"></i> Exporter
+                                    </button>
+                                    <button class="btn btn-outline-secondary ms-2" id="toggleAdvancedFiltersBtn">
+                                        <i class="bi bi-sliders"></i> Filtres avancés
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="loading-spinner" id="chartLoading">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Chargement...</span>
+                                </div>
+                                <p>Chargement des graphiques...</p>
+                            </div>
+                            <div id="chartContent">
+                                <!-- Chart content will be populated by JavaScript -->
+                            </div>
+                            
+                            <!-- Data Table (initially hidden) -->
+                            <div class="data-table-container hidden" id="dataTableContainer">
+                                <table class="table table-striped table-hover data-table" id="dataTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Poste</th>
+                                            <th>Équipe</th>
+                                            <th>SPC</th>
+                                            <th>Valeur</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dataTableBody">
+                                        <!-- Table rows will be populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- Data Point Details (initially hidden) -->
+                            <div class="data-point-details hidden" id="dataPointDetails">
+                                <h5><i class="bi bi-info-circle"></i> Détails du point de données</h5>
+                                <div id="dataPointDetailsContent">
+                                    <!-- Details will be populated by JavaScript -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        let spcData = [];
+        let currentPeriod = new Date();
+        let currentPeriodType = 'week'; // week, month, quarter, year
+        let currentChartType = 'lm-lv';
+        let charts = {};
+        let validationErrors = [];
+        const SHIFTS = ['Matin', 'Après-midi', 'Nuit']; // Ordre chronologique des postes
+        let currentViewMode = 'classic'; // classic or detailed
+        let isPanMode = false;
+        let selectedDataPoint = null;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load data from localStorage
+            loadDataFromStorage();
+            
+            // Set current date in the form
+            document.getElementById('date').valueAsDate = new Date();
+            
+            // Initialize event listeners
+            initializeEventListeners();
+            
+            // Update dashboard
+            updateDashboard();
+            
+            // Initialize period display
+            updatePeriodDisplay();
+            
+            // Load first chart type
+            loadChartType('lm-lv');
+        });
+
+        // Initialize event listeners
+        function initializeEventListeners() {
+            // Navigation - handle all navigation links
+            document.querySelectorAll('[data-page]').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const page = this.getAttribute('data-page');
+                    showPage(page);
+                    
+                    // Update active nav link
+                    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                    document.querySelector(`.nav-link[data-page="${page}"]`)?.classList.add('active');
+                });
+            });
+            
+            // Form submission
+            document.getElementById('spcForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveFormData();
+            });
+            
+            // Clear form button
+            document.getElementById('clearForm').addEventListener('click', function() {
+                clearForm();
+            });
+            
+            // Delete entry button
+            document.getElementById('deleteEntry').addEventListener('click', function() {
+                deleteCurrentEntry();
+            });
+            
+            // Refresh dashboard button
+            document.getElementById('refreshDashboard').addEventListener('click', function() {
+                updateDashboard();
+                showToast('Tableau de bord actualisé', 'success');
+            });
+            
+            // View charts button
+            document.getElementById('viewChartsBtn').addEventListener('click', function() {
+                showPage('graphiques');
+                document.querySelector('[data-page="graphiques"]').classList.add('active');
+                document.querySelector('[data-page="dashboard"]').classList.remove('active');
+            });
+            
+            // Filter controls
+            document.getElementById('filterPoste').addEventListener('change', updateDashboard);
+            document.getElementById('filterEquipe').addEventListener('change', updateDashboard);
+            document.getElementById('filterDate').addEventListener('change', updateDashboard);
+            document.getElementById('filterStatus').addEventListener('change', updateDashboard);
+            
+            // Period navigation
+            document.getElementById('prevPeriod').addEventListener('click', function() {
+                navigatePeriod(-1);
+            });
+            
+            document.getElementById('nextPeriod').addEventListener('click', function() {
+                navigatePeriod(1);
+            });
+            
+            // Period selector buttons
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    currentPeriodType = this.getAttribute('data-period');
+                    updatePeriodDisplay();
+                    loadChartType(currentChartType);
+                });
+            });
+            
+            // Chart navigation buttons
+            document.querySelectorAll('.chart-nav-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const chartType = this.getAttribute('data-chart');
+                    loadChartType(chartType);
+                });
+            });
+            
+            // Chart filters
+            // Note: chartPosteFilter is disabled as all shifts are shown now
+            document.getElementById('chartEquipeFilter').addEventListener('change', function() {
+                loadChartType(currentChartType);
+            });
+            
+            // Chart view selector buttons
+            document.getElementById('classicViewBtn').addEventListener('click', function() {
+                switchChartView('classic');
+            });
+            
+            document.getElementById('detailedViewBtn').addEventListener('click', function() {
+                switchChartView('detailed');
+            });
+            
+            // Chart controls
+            document.getElementById('zoomInBtn').addEventListener('click', function() {
+                zoomChart(1.2);
+            });
+            
+            document.getElementById('zoomOutBtn').addEventListener('click', function() {
+                zoomChart(0.8);
+            });
+            
+            document.getElementById('resetZoomBtn').addEventListener('click', function() {
+                resetChartZoom();
+            });
+            
+            document.getElementById('panBtn').addEventListener('click', function() {
+                togglePanMode();
+            });
+            
+            document.getElementById('exportChartBtn').addEventListener('click', function() {
+                exportCurrentChart();
+            });
+            
+            // Advanced filters
+            document.getElementById('toggleAdvancedFiltersBtn').addEventListener('click', function() {
+                document.getElementById('advancedFilters').classList.toggle('hidden');
+            });
+            
+            document.getElementById('applyAdvancedFilters').addEventListener('click', function() {
+                applyAdvancedFilters();
+            });
+            
+            // Validation page buttons
+            document.getElementById('validateAllData').addEventListener('click', validateAllData);
+            document.getElementById('clearAllData').addEventListener('click', clearAllData);
+            document.getElementById('generateTestData').addEventListener('click', generateTestData);
+            
+            // Export/Import buttons
+            document.getElementById('exportData').addEventListener('click', function(e) {
+                e.preventDefault();
+                exportData();
+            });
+            
+            document.getElementById('importData').addEventListener('click', function(e) {
+                e.preventDefault();
+                document.getElementById('importFile').click();
+            });
+            
+            document.getElementById('importFile').addEventListener('change', importData);
+        }
+
+        // Show a specific page
+        function showPage(pageId) {
+            document.querySelectorAll('.page-content').forEach(page => {
+                page.classList.add('hidden');
+            });
+            document.getElementById(`${pageId}-page`).classList.remove('hidden');
+            
+            // Add fade-in animation
+            document.getElementById(`${pageId}-page`).classList.add('fade-in');
+            
+            // If validation page, run validation
+            if (pageId === 'validation') {
+                validateAllData();
+            }
+        }
+
+        // Switch chart view mode
+        function switchChartView(mode) {
+            currentViewMode = mode;
+            
+            // Update button states
+            document.getElementById('classicViewBtn').classList.toggle('active', mode === 'classic');
+            document.getElementById('detailedViewBtn').classList.toggle('active', mode === 'detailed');
+            
+            // Show/hide appropriate elements
+            if (mode === 'classic') {
+                document.getElementById('chartContent').classList.remove('hidden');
+                document.getElementById('dataTableContainer').classList.add('hidden');
+                document.getElementById('dataPointDetails').classList.add('hidden');
+            } else {
+                document.getElementById('chartContent').classList.add('hidden');
+                document.getElementById('dataTableContainer').classList.remove('hidden');
+                loadDataTable();
+            }
+        }
+
+        // Load data table for detailed view
+        function loadDataTable() {
+            const tableBody = document.getElementById('dataTableBody');
+            tableBody.innerHTML = '';
+            
+            // Get filter values
+            const filterEquipe = document.getElementById('chartEquipeFilter').value;
+            
+            // Get period dates
+            const periodDates = getPeriodDates(currentPeriod);
+            
+            // Determine the field names based on currentChartType
+            let field;
+            switch (currentChartType) {
+                case 'lm-lv':
+                    field = 'moyLmLv';
+                    break;
+                case 'ld-lr':
+                    field = 'moyLdLr';
+                    break;
+                case 'largeur':
+                    field = 'moyLargeur';
+                    break;
+                case 'hqt-hqp':
+                    field = 'hqt1';
+                    break;
+            }
+            
+            // Collect data for the table
+            const tableData = [];
+            
+            periodDates.forEach(date => {
+                SHIFTS.forEach(shift => {
+                    for (let spc = 1; spc <= 3; spc++) {
+                        const entry = spcData.find(e => 
+                            e.date === date && 
+                            e.poste === shift && 
+                            (!filterEquipe || e.equipe === filterEquipe) && 
+                            e[`spc${spc}`]
+                        );
+                        
+                        if (entry && entry[`spc${spc}`] && entry[`spc${spc}`][field]) {
+                            tableData.push({
+                                date: date,
+                                poste: shift,
+                                equipe: entry.equipe,
+                                spc: spc,
+                                value: parseFloat(entry[`spc${spc}`][field]),
+                                entry: entry,
+                                field: field
+                            });
+                        }
+                    }
+                });
+            });
+            
+            // Sort data by date and shift
+            tableData.sort((a, b) => {
+                const dateCompare = new Date(a.date) - new Date(b.date);
+                if (dateCompare !== 0) return dateCompare;
+                return SHIFTS.indexOf(a.poste) - SHIFTS.indexOf(b.poste);
+            });
+            
+            // Populate table
+            tableData.forEach(data => {
+                const row = document.createElement('tr');
+                
+                // Date cell
+                const dateCell = document.createElement('td');
+                dateCell.textContent = data.date;
+                row.appendChild(dateCell);
+                
+                // Poste cell
+                const posteCell = document.createElement('td');
+                posteCell.textContent = data.poste;
+                row.appendChild(posteCell);
+                
+                // Équipe cell
+                const equipeCell = document.createElement('td');
+                equipeCell.textContent = data.equipe;
+                row.appendChild(equipeCell);
+                
+                // SPC cell
+                const spcCell = document.createElement('td');
+                spcCell.textContent = `SPC ${data.spc}`;
+                row.appendChild(spcCell);
+                
+                // Value cell
+                const valueCell = document.createElement('td');
+                valueCell.textContent = data.value.toFixed(2);
+                
+                // Color code based on value
+                if (field.startsWith('moy')) {
+                    if (data.value < -5) {
+                        valueCell.className = 'text-danger';
+                    } else if (data.value > 5) {
+                        valueCell.className = 'text-warning';
+                    } else {
+                        valueCell.className = 'text-success';
+                    }
+                } else if (field.startsWith('etd')) {
+                    if (data.value > 10) {
+                        valueCell.className = 'text-danger';
+                    } else if (data.value > 5) {
+                        valueCell.className = 'text-warning';
+                    } else {
+                        valueCell.className = 'text-success';
+                    }
+                }
+                
+                row.appendChild(valueCell);
+                
+                // Actions cell
+                const actionsCell = document.createElement('td');
+                const viewButton = document.createElement('button');
+                viewButton.className = 'btn btn-sm btn-primary';
+                viewButton.innerHTML = '<i class="bi bi-eye"></i> Détails';
+                viewButton.addEventListener('click', function() {
+                    showDataPointDetails(data);
+                });
+                actionsCell.appendChild(viewButton);
+                row.appendChild(actionsCell);
+                
+                tableBody.appendChild(row);
+            });
+            
+            // If no data, show a message
+            if (tableData.length === 0) {
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+                cell.colSpan = 6;
+                cell.className = 'text-center';
+                cell.textContent = 'Aucune donnée trouvée pour les critères sélectionnés';
+                row.appendChild(cell);
+                tableBody.appendChild(row);
+            }
+        }
+
+        // Show data point details
+        function showDataPointDetails(data) {
+            const detailsContainer = document.getElementById('dataPointDetails');
+            const detailsContent = document.getElementById('dataPointDetailsContent');
+            
+            // Get all data for this entry
+            const spcData = data.entry[`spc${data.spc}`];
+            
+            // Populate details
+            detailsContent.innerHTML = `
+                <div class="detail-row">
+                    <div class="detail-label">Date:</div>
+                    <div class="detail-value">${data.date}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Poste:</div>
+                    <div class="detail-value">${data.poste}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Équipe:</div>
+                    <div class="detail-value">${data.equipe}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">SPC:</div>
+                    <div class="detail-value">${data.spc}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">N° Tôle 1:</div>
+                    <div class="detail-value">${spcData.tole1 || 'N/A'}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">N° Tôle 2:</div>
+                    <div class="detail-value">${spcData.tole2 || 'N/A'}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">N° Tôle 3:</div>
+                    <div class="detail-value">${spcData.tole3 || 'N/A'}</div>
+                </div>
+                <hr>
+                <div class="detail-row">
+                    <div class="detail-label">Moy(Lm-Lv):</div>
+                    <div class="detail-value">${spcData.moyLmLv || 'N/A'}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Etd(Lm-Lv):</div>
+                    <div class="detail-value">${spcData.etdLmLv || 'N/A'}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Moy(Ld-Lr):</div>
+                    <div class="detail-value">${spcData.moyLdLr || 'N/A'}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Etd(Ld-Lr):</div>
+                    <div class="detail-value">${spcData.etdLdLr || 'N/A'}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Moy(Largeur):</div>
+                    <div class="detail-value">${spcData.moyLargeur || 'N/A'}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Etd(Largeur):</div>
+                    <div class="detail-value">${spcData.etdLargeur || 'N/A'}</div>
+                </div>
+                <hr>
+                <div class="detail-row">
+                    <div class="detail-label">HQT 1:</div>
+                    <div class="detail-value">${spcData.hqt1 || 'N/A'}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">HQT 2:</div>
+                    <div class="detail-value">${spcData.hqt2 || 'N/A'}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">HQT 3:</div>
+                    <div class="detail-value">${spcData.hqt3 || 'N/A'}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">HQP 1:</div>
+                    <div class="detail-value">${spcData.hqp1 || 'N/A'}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">HQP 2:</div>
+                    <div class="detail-value">${spcData.hqp2 || 'N/A'}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">HQP 3:</div>
+                    <div class="detail-value">${spcData.hqp3 || 'N/A'}</div>
+                </div>
+                <div class="mt-3">
+                    <button class="btn btn-primary" id="editDataPointBtn">
+                        <i class="bi bi-pencil"></i> Modifier cette entrée
+                    </button>
+                </div>
+            `;
+            
+            // Show details container
+            detailsContainer.classList.remove('hidden');
+            
+            // Add event listener for edit button
+            document.getElementById('editDataPointBtn').addEventListener('click', function() {
+                loadEntryToForm(data.entry);
+                showPage('saisie');
+                document.querySelector('[data-page="saisie"]').classList.add('active');
+                document.querySelector('[data-page="graphiques"]').classList.remove('active');
+            });
+            
+            // Scroll to details
+            detailsContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Zoom chart
+        function zoomChart(factor) {
+            Object.values(charts).forEach(chart => {
+                if (chart) {
+                    chart.zoom(factor);
+                }
+            });
+        }
+
+        // Reset chart zoom
+        function resetChartZoom() {
+            Object.values(charts).forEach(chart => {
+                if (chart) {
+                    chart.resetZoom();
+                }
+            });
+        }
+
+        // Toggle pan mode
+        function togglePanMode() {
+            isPanMode = !isPanMode;
+            const panBtn = document.getElementById('panBtn');
+            
+            if (isPanMode) {
+                panBtn.classList.add('active');
+                panBtn.style.backgroundColor = 'var(--primary-color)';
+                panBtn.style.color = 'white';
+                
+                Object.values(charts).forEach(chart => {
+                    if (chart) {
+                        chart.options.plugins.zoom.pan.enabled = true;
+                        chart.update();
+                    }
+                });
+            } else {
+                panBtn.classList.remove('active');
+                panBtn.style.backgroundColor = 'white';
+                panBtn.style.color = 'var(--secondary-color)';
+                
+                Object.values(charts).forEach(chart => {
+                    if (chart) {
+                        chart.options.plugins.zoom.pan.enabled = false;
+                        chart.update();
+                    }
+                });
+            }
+        }
+
+        // Export current chart
+        function exportCurrentChart() {
+            // Find the active chart
+            const activeTab = document.querySelector('.tab-pane.active');
+            if (!activeTab) return;
+            
+            // Find all canvas elements in the active tab
+            const canvases = activeTab.querySelectorAll('canvas');
+            
+            // Export each canvas
+            canvases.forEach((canvas, index) => {
+                const url = canvas.toDataURL('image/png');
+                const link = document.createElement('a');
+                link.download = `chart_${currentChartType}_${index + 1}_${formatDate(new Date())}.png`;
+                link.href = url;
+                link.click();
+            });
+            
+            showToast('Graphique exporté avec succès', 'success');
+        }
+
+        // Apply advanced filters
+        function applyAdvancedFilters() {
+            const minValue = parseFloat(document.getElementById('minValueFilter').value);
+            const maxValue = parseFloat(document.getElementById('maxValueFilter').value);
+            const outlierFilter = document.getElementById('outlierFilter').value;
+            const smoothingFilter = document.getElementById('smoothingFilter').value;
+            const trendLineFilter = document.getElementById('trendLineFilter').value;
+            
+            // Reload chart with filters
+            loadChartType(currentChartType, {
+                minValue: isNaN(minValue) ? null : minValue,
+                maxValue: isNaN(maxValue) ? null : maxValue,
+                outlierFilter: outlierFilter,
+                smoothingFilter: smoothingFilter,
+                trendLineFilter: trendLineFilter
+            });
+            
+            showToast('Filtres avancés appliqués', 'success');
+        }
+
+        // Load data from localStorage
+        function loadDataFromStorage() {
+            const storedData = localStorage.getItem('spcData');
+            if (storedData) {
+                spcData = JSON.parse(storedData);
+            } else {
+                // Initialize with sample data if no data exists
+                initializeSampleData();
+            }
+        }
+
+        // Save data to localStorage
+        function saveDataToStorage() {
+            localStorage.setItem('spcData', JSON.stringify(spcData));
+        }
+
+        // Initialize with sample data
+        function initializeSampleData() {
+            const today = new Date();
+            const sampleData = [];
+            
+            // Generate sample data for the last 30 days
+            for (let i = 0; i < 30; i++) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                
+                for (let poste of ['Matin', 'Après-midi', 'Nuit']) {
+                    for (let equipe of ['A', 'B', 'C', 'D']) {
+                        const entry = {
+                            id: generateId(),
+                            date: formatDate(date),
+                            poste: poste,
+                            equipe: equipe,
+                            spc1: {
+                                moyLmLv: (Math.random() * 10 - 5).toFixed(2),
+                                etdLmLv: (Math.random() * 10).toFixed(2),
+                                moyLdLr: (Math.random() * 10 - 5).toFixed(2),
+                                etdLdLr: (Math.random() * 10).toFixed(2),
+                                moyLargeur: (Math.random() * 10 - 5).toFixed(2),
+                                etdLargeur: (Math.random() * 10).toFixed(2),
+                                tole1: `T${Math.floor(Math.random() * 1000)}`,
+                                tole2: `T${Math.floor(Math.random() * 1000)}`,
+                                tole3: `T${Math.floor(Math.random() * 1000)}`,
+                                hqt1: (Math.random() * 100).toFixed(2),
+                                hqt2: (Math.random() * 100).toFixed(2),
+                                hqt3: (Math.random() * 100).toFixed(2),
+                                hqp1: (Math.random() * 100).toFixed(2),
+                                hqp2: (Math.random() * 100).toFixed(2),
+                                hqp3: (Math.random() * 100).toFixed(2)
+                            },
+                            spc2: Math.random() > 0.3 ? {
+                                moyLmLv: (Math.random() * 10 - 5).toFixed(2),
+                                etdLmLv: (Math.random() * 10).toFixed(2),
+                                moyLdLr: (Math.random() * 10 - 5).toFixed(2),
+                                etdLdLr: (Math.random() * 10).toFixed(2),
+                                moyLargeur: (Math.random() * 10 - 5).toFixed(2),
+                                etdLargeur: (Math.random() * 10).toFixed(2),
+                                tole1: `T${Math.floor(Math.random() * 1000)}`,
+                                tole2: `T${Math.floor(Math.random() * 1000)}`,
+                                tole3: `T${Math.floor(Math.random() * 1000)}`,
+                                hqt1: (Math.random() * 100).toFixed(2),
+                                hqt2: (Math.random() * 100).toFixed(2),
+                                hqt3: (Math.random() * 100).toFixed(2),
+                                hqp1: (Math.random() * 100).toFixed(2),
+                                hqp2: (Math.random() * 100).toFixed(2),
+                                hqp3: (Math.random() * 100).toFixed(2)
+                            } : null,
+                            spc3: Math.random() > 0.5 ? {
+                                moyLmLv: (Math.random() * 10 - 5).toFixed(2),
+                                etdLmLv: (Math.random() * 10).toFixed(2),
+                                moyLdLr: (Math.random() * 10 - 5).toFixed(2),
+                                etdLdLr: (Math.random() * 10).toFixed(2),
+                                moyLargeur: (Math.random() * 10 - 5).toFixed(2),
+                                etdLargeur: (Math.random() * 10).toFixed(2),
+                                tole1: `T${Math.floor(Math.random() * 1000)}`,
+                                tole2: `T${Math.floor(Math.random() * 1000)}`,
+                                tole3: `T${Math.floor(Math.random() * 1000)}`,
+                                hqt1: (Math.random() * 100).toFixed(2),
+                                hqt2: (Math.random() * 100).toFixed(2),
+                                hqt3: (Math.random() * 100).toFixed(2),
+                                hqp1: (Math.random() * 100).toFixed(2),
+                                hqp2: (Math.random() * 100).toFixed(2),
+                                hqp3: (Math.random() * 100).toFixed(2)
+                            } : null
+                        };
+                        
+                        sampleData.push(entry);
+                    }
+                }
+            }
+            
+            spcData = sampleData;
+            saveDataToStorage();
+        }
+
+        // Generate test data with some errors
+        function generateTestData() {
+            const today = new Date();
+            const testData = [];
+            
+            // Generate test data with some intentional errors
+            for (let i = 0; i < 10; i++) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                
+                for (let poste of ['Matin', 'Après-midi', 'Nuit']) {
+                    for (let equipe of ['A', 'B', 'C', 'D']) {
+                        // Create some entries with errors
+                        const hasErrors = Math.random() > 0.7;
+                        
+                        const entry = {
+                            id: generateId(),
+                            date: formatDate(date),
+                            poste: poste,
+                            equipe: equipe,
+                            spc1: {
+                                moyLmLv: hasErrors && Math.random() > 0.5 ? 'invalid' : (Math.random() * 10 - 5).toFixed(2),
+                                etdLmLv: hasErrors && Math.random() > 0.5 ? -5 : (Math.random() * 10).toFixed(2),
+                                moyLdLr: (Math.random() * 10 - 5).toFixed(2),
+                                etdLdLr: (Math.random() * 10).toFixed(2),
+                                moyLargeur: (Math.random() * 10 - 5).toFixed(2),
+                                etdLargeur: (Math.random() * 10).toFixed(2),
+                                tole1: hasErrors ? '' : `T${Math.floor(Math.random() * 1000)}`,
+                                tole2: hasErrors ? '' : `T${Math.floor(Math.random() * 1000)}`,
+                                tole3: hasErrors ? '' : `T${Math.floor(Math.random() * 1000)}`,
+                                hqt1: (Math.random() * 100).toFixed(2),
+                                hqt2: (Math.random() * 100).toFixed(2),
+                                hqt3: (Math.random() * 100).toFixed(2),
+                                hqp1: (Math.random() * 100).toFixed(2),
+                                hqp2: (Math.random() * 100).toFixed(2),
+                                hqp3: (Math.random() * 100).toFixed(2)
+                            },
+                            spc2: Math.random() > 0.3 ? {
+                                moyLmLv: (Math.random() * 10 - 5).toFixed(2),
+                                etdLmLv: (Math.random() * 10).toFixed(2),
+                                moyLdLr: (Math.random() * 10 - 5).toFixed(2),
+                                etdLdLr: (Math.random() * 10).toFixed(2),
+                                moyLargeur: (Math.random() * 10 - 5).toFixed(2),
+                                etdLargeur: (Math.random() * 10).toFixed(2),
+                                tole1: `T${Math.floor(Math.random() * 1000)}`,
+                                tole2: `T${Math.floor(Math.random() * 1000)}`,
+                                tole3: `T${Math.floor(Math.random() * 1000)}`,
+                                hqt1: (Math.random() * 100).toFixed(2),
+                                hqt2: (Math.random() * 100).toFixed(2),
+                                hqt3: (Math.random() * 100).toFixed(2),
+                                hqp1: (Math.random() * 100).toFixed(2),
+                                hqp2: (Math.random() * 100).toFixed(2),
+                                hqp3: (Math.random() * 100).toFixed(2)
+                            } : null,
+                            spc3: Math.random() > 0.5 ? {
+                                moyLmLv: (Math.random() * 10 - 5).toFixed(2),
+                                etdLmLv: (Math.random() * 10).toFixed(2),
+                                moyLdLr: (Math.random() * 10 - 5).toFixed(2),
+                                etdLdLr: (Math.random() * 10).toFixed(2),
+                                moyLargeur: (Math.random() * 10 - 5).toFixed(2),
+                                etdLargeur: (Math.random() * 10).toFixed(2),
+                                tole1: `T${Math.floor(Math.random() * 1000)}`,
+                                tole2: `T${Math.floor(Math.random() * 1000)}`,
+                                tole3: `T${Math.floor(Math.random() * 1000)}`,
+                                hqt1: (Math.random() * 100).toFixed(2),
+                                hqt2: (Math.random() * 100).toFixed(2),
+                                hqt3: (Math.random() * 100).toFixed(2),
+                                hqp1: (Math.random() * 100).toFixed(2),
+                                hqp2: (Math.random() * 100).toFixed(2),
+                                hqp3: (Math.random() * 100).toFixed(2)
+                            } : null
+                        };
+                        
+                        testData.push(entry);
+                    }
+                }
+            }
+            
+            spcData = testData;
+            saveDataToStorage();
+            updateDashboard();
+            showToast('Données de test générées avec erreurs', 'warning');
+            
+            // Show validation page
+            showPage('validation');
+            document.querySelector('[data-page="validation"]').classList.add('active');
+            document.querySelector('[data-page="dashboard"]').classList.remove('active');
+        }
+
+        // Validate all data
+        function validateAllData() {
+            validationErrors = [];
+            
+            spcData.forEach((entry, index) => {
+                for (let spc = 1; spc <= 3; spc++) {
+                    const spcData = entry[`spc${spc}`];
+                    if (spcData) {
+                        const errors = validateSpcData(spcData, entry, spc);
+                        if (errors.length > 0) {
+                            validationErrors.push({
+                                entryIndex: index,
+                                entry: entry,
+                                spc: spc,
+                                errors: errors
+                            });
+                        }
+                    }
+                }
+            });
+            
+            displayValidationErrors();
+            updateValidationReport();
+        }
+
+        // Validate SPC data
+        function validateSpcData(data, entry, spc) {
+            const errors = [];
+            
+            // Check for numeric values
+            const numericFields = ['moyLmLv', 'etdLmLv', 'moyLdLr', 'etdLdLr', 'moyLargeur', 'etdLargeur', 'hqt1', 'hqt2', 'hqt3', 'hqp1', 'hqp2', 'hqp3'];
+            numericFields.forEach(field => {
+                if (data[field] !== undefined && data[field] !== null && data[field] !== '') {
+                    const value = parseFloat(data[field]);
+                    if (isNaN(value)) {
+                        errors.push({
+                            field: field,
+                            message: `La valeur "${data[field]}" n'est pas un nombre valide`
+                        });
+                    } else {
+                        // Check for reasonable ranges
+                        if (field.startsWith('moy') && (value < -10 || value > 12)) {
+                            errors.push({
+                                field: field,
+                                message: `La valeur ${value} est hors de la plage attendue (-10 à 12)`
+                            });
+                        }
+                        if (field.startsWith('etd') && (value < 0 || value > 20)) {
+                            errors.push({
+                                field: field,
+                                message: `La valeur ${value} est hors de la plage attendue (0 à 20)`
+                            });
+                        }
+                        if ((field.startsWith('hqt') || field.startsWith('hqp')) && (value < 0 || value > 200)) {
+                            errors.push({
+                                field: field,
+                                message: `La valeur ${value} est hors de la plage attendue (0 à 200)`
+                            });
+                        }
+                    }
+                }
+            });
+            
+            // Check for required fields
+            if ((!data.tole1 || data.tole1.trim() === '') && 
+                (!data.tole2 || data.tole2.trim() === '') && 
+                (!data.tole3 || data.tole3.trim() === '')) {
+                errors.push({
+                    field: 'tole',
+                    message: 'Au moins un numéro de tôle est requis'
+                });
+            }
+            
+            return errors;
+        }
+
+        // Display validation errors
+        function displayValidationErrors() {
+            const errorsList = document.getElementById('errorsList');
+            errorsList.innerHTML = '';
+            
+            if (validationErrors.length === 0) {
+                errorsList.innerHTML = '<p class="text-success">Aucune erreur de validation trouvée!</p>';
+                return;
+            }
+            
+            validationErrors.forEach((error, index) => {
+                const errorItem = document.createElement('div');
+                errorItem.className = 'error-item';
+                errorItem.innerHTML = `
+                    <div class="error-details">
+                        <strong>${error.entry.date} - ${error.entry.poste} - Équipe ${error.entry.equipe} - SPC${error.spc}</strong>
+                    </div>
+                    <ul class="mb-0">
+                        ${error.errors.map(err => `<li>${err.field}: ${err.message}</li>`).join('')}
+                    </ul>
+                    <div class="error-actions">
+                        <button class="btn btn-sm btn-warning" onclick="fixEntry(${error.entryIndex}, ${error.spc})">
+                            <i class="bi bi-wrench"></i> Corriger
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteEntryByIndex(${error.entryIndex})">
+                            <i class="bi bi-trash"></i> Supprimer
+                        </button>
+                    </div>
+                `;
+                errorsList.appendChild(errorItem);
+            });
+        }
+
+        // Update validation report
+        function updateValidationReport() {
+            const report = document.getElementById('validationReport');
+            const totalEntries = spcData.length;
+            const errorCount = validationErrors.length;
+            const validEntries = totalEntries - errorCount;
+            
+            report.innerHTML = `
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h5 class="card-title">Total des entrées</h5>
+                                <h3 class="text-primary">${totalEntries}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h5 class="card-title">Entrées valides</h5>
+                                <h3 class="text-success">${validEntries}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h5 class="card-title">Entrées avec erreurs</h5>
+                                <h3 class="text-danger">${errorCount}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h5 class="card-title">Taux de validité</h5>
+                                <h3 class="text-info">${totalEntries > 0 ? Math.round((validEntries / totalEntries) * 100) : 0}%</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Fix entry
+        function fixEntry(entryIndex, spc) {
+            const entry = spcData[entryIndex];
+            const spcData = entry[`spc${spc}`];
+            
+            // Fix common errors
+            if (spcData) {
+                // Fix numeric values
+                const numericFields = ['moyLmLv', 'etdLmLv', 'moyLdLr', 'etdLdLr', 'moyLargeur', 'etdLargeur', 'hqt1', 'hqt2', 'hqt3', 'hqp1', 'hqp2', 'hqp3'];
+                numericFields.forEach(field => {
+                    if (spcData[field] !== undefined && spcData[field] !== null && spcData[field] !== '') {
+                        const value = parseFloat(spcData[field]);
+                        if (isNaN(value)) {
+                            // Replace with default value
+                            if (field.startsWith('moy')) {
+                                spcData[field] = '0.00';
+                            } else if (field.startsWith('etd')) {
+                                spcData[field] = '1.00';
+                            } else {
+                                spcData[field] = '50.00';
+                            }
+                        } else {
+                            // Clamp to valid range
+                            if (field.startsWith('moy')) {
+                                spcData[field] = Math.max(-10, Math.min(12, value)).toFixed(2);
+                            } else if (field.startsWith('etd')) {
+                                spcData[field] = Math.max(0, Math.min(20, value)).toFixed(2);
+                            } else if (field.startsWith('hqt') || field.startsWith('hqp')) {
+                                spcData[field] = Math.max(0, Math.min(200, value)).toFixed(2);
+                            }
+                        }
+                    }
+                });
+                
+                // Fix missing tôle
+                if ((!spcData.tole1 || spcData.tole1.trim() === '') && 
+                    (!spcData.tole2 || spcData.tole2.trim() === '') && 
+                    (!spcData.tole3 || spcData.tole3.trim() === '')) {
+                    spcData.tole1 = `T${Math.floor(Math.random() * 10000)}`;
+                }
+            }
+            
+            saveDataToStorage();
+            validateAllData();
+            updateDashboard();
+            showToast('Entrée corrigée avec succès', 'success');
+        }
+
+        // Delete entry by index
+        function deleteEntryByIndex(entryIndex) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer cette entrée?')) {
+                spcData.splice(entryIndex, 1);
+                saveDataToStorage();
+                validateAllData();
+                updateDashboard();
+                showToast('Entrée supprimée avec succès', 'success');
+            }
+        }
+
+        // Clear all data
+        function clearAllData() {
+            if (confirm('Êtes-vous sûr de vouloir supprimer TOUTES les données? Cette action est irréversible.')) {
+                spcData = [];
+                saveDataToStorage();
+                updateDashboard();
+                showToast('Toutes les données ont été supprimées', 'warning');
+            }
+        }
+
+        // Generate a unique ID
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        // Format date to YYYY-MM-DD
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Navigate period
+        function navigatePeriod(direction) {
+            switch (currentPeriodType) {
+                case 'week':
+                    currentPeriod.setDate(currentPeriod.getDate() + (7 * direction));
+                    break;
+                case 'month':
+                    currentPeriod.setMonth(currentPeriod.getMonth() + direction);
+                    break;
+                case 'quarter':
+                    currentPeriod.setMonth(currentPeriod.getMonth() + (3 * direction));
+                    break;
+                case 'year':
+                    currentPeriod.setFullYear(currentPeriod.getFullYear() + direction);
+                    break;
+            }
+            
+            updatePeriodDisplay();
+            loadChartType(currentChartType);
+        }
+
+        // Update period display
+        function updatePeriodDisplay() {
+            let periodStart = new Date(currentPeriod);
+            let periodEnd = new Date(currentPeriod);
+            let periodText = '';
+            
+            switch (currentPeriodType) {
+                case 'week':
+                    periodStart.setDate(currentPeriod.getDate() - currentPeriod.getDay() + 1); // Monday
+                    periodEnd.setDate(periodStart.getDate() + 6); // Sunday
+                    periodText = `Semaine du ${formatDateFr(periodStart)} au ${formatDateFr(periodEnd)}`;
+                    break;
+                case 'month':
+                    periodStart.setDate(1); // First day of month
+                    periodEnd.setMonth(periodEnd.getMonth() + 1, 0); // Last day of month
+                    periodText = `Mois de ${formatDateFr(periodStart, 'monthYear')}`;
+                    break;
+                case 'quarter':
+                    const quarter = Math.floor(periodStart.getMonth() / 3);
+                    periodStart.setMonth(quarter * 3, 1); // First day of quarter
+                    periodEnd.setMonth((quarter + 1) * 3, 0); // Last day of quarter
+                    periodText = `Trimestre ${quarter + 1} (${periodStart.getFullYear()})`;
+                    break;
+                case 'year':
+                    periodStart.setMonth(0, 1); // First day of year
+                    periodEnd.setMonth(11, 31); // Last day of year
+                    periodText = `Année ${periodStart.getFullYear()}`;
+                    break;
+            }
+            
+            document.getElementById('weekDisplay').textContent = periodText;
+        }
+
+        // Format date to French string
+        function formatDateFr(date, format = 'full') {
+            const options = {
+                full: { day: 'numeric', month: 'long', year: 'numeric' },
+                monthYear: { month: 'long', year: 'numeric' },
+                short: { day: 'numeric', month: 'short' }
+            };
+            
+            return date.toLocaleDateString('fr-FR', options[format]);
+        }
+
+        // Get period dates
+        function getPeriodDates(date) {
+            const dates = [];
+            let periodStart = new Date(date);
+            let periodEnd = new Date(date);
+            let daysCount = 7;
+            
+            switch (currentPeriodType) {
+                case 'week':
+                    periodStart.setDate(date.getDate() - date.getDay() + 1); // Monday
+                    periodEnd.setDate(periodStart.getDate() + 6); // Sunday
+                    daysCount = 7;
+                    break;
+                case 'month':
+                    periodStart.setDate(1); // First day of month
+                    periodEnd.setMonth(periodEnd.getMonth() + 1, 0); // Last day of month
+                    daysCount = periodEnd.getDate();
+                    break;
+                case 'quarter':
+                    const quarter = Math.floor(periodStart.getMonth() / 3);
+                    periodStart.setMonth(quarter * 3, 1); // First day of quarter
+                    periodEnd.setMonth((quarter + 1) * 3, 0); // Last day of quarter
+                    daysCount = Math.ceil((periodEnd - periodStart) / (1000 * 60 * 60 * 24)) + 1;
+                    break;
+                case 'year':
+                    periodStart.setMonth(0, 1); // First day of year
+                    periodEnd.setMonth(11, 31); // Last day of year
+                    daysCount = 365;
+                    break;
+            }
+            
+            // For performance reasons, limit the number of points for longer periods
+            if (currentPeriodType === 'quarter' || currentPeriodType === 'year') {
+                // Sample data points (e.g., weekly for quarter, monthly for year)
+                const step = currentPeriodType === 'quarter' ? 7 : 30;
+                for (let d = new Date(periodStart); d <= periodEnd; d.setDate(d.getDate() + step)) {
+                    dates.push(formatDate(new Date(d)));
+                }
+            } else {
+                // For week and month, include all days
+                for (let d = new Date(periodStart); d <= periodEnd; d.setDate(d.getDate() + 1)) {
+                    dates.push(formatDate(new Date(d)));
+                }
+            }
+            
+            return dates;
+        }
+
+        // Save form data
+        function saveFormData() {
+            const date = document.getElementById('date').value;
+            const poste = document.getElementById('poste').value;
+            const equipe = document.getElementById('equipe').value;
+            const spcSelection = document.querySelector('input[name="spcSelection"]:checked').value;
+            
+            // Find existing entry or create new one
+            let entry = spcData.find(e => e.date === date && e.poste === poste && e.equipe === equipe);
+            
+            if (!entry) {
+                entry = {
+                    id: generateId(),
+                    date: date,
+                    poste: poste,
+                    equipe: equipe,
+                    spc1: null,
+                    spc2: null,
+                    spc3: null
+                };
+                spcData.push(entry);
+            }
+            
+            // Update the selected SPC data
+            const spcDataEntry = {
+                moyLmLv: document.getElementById('moyLmLv').value,
+                etdLmLv: document.getElementById('etdLmLv').value,
+                moyLdLr: document.getElementById('moyLdLr').value,
+                etdLdLr: document.getElementById('etdLdLr').value,
+                moyLargeur: document.getElementById('moyLargeur').value,
+                etdLargeur: document.getElementById('etdLargeur').value,
+                tole1: document.getElementById('tole1').value,
+                tole2: document.getElementById('tole2').value,
+                tole3: document.getElementById('tole3').value,
+                hqt1: document.getElementById('hqt1').value,
+                hqt2: document.getElementById('hqt2').value,
+                hqt3: document.getElementById('hqt3').value,
+                hqp1: document.getElementById('hqp1').value,
+                hqp2: document.getElementById('hqp2').value,
+                hqp3: document.getElementById('hqp3').value
+            };
+            
+            entry[`spc${spcSelection}`] = spcDataEntry;
+            
+            // Save to localStorage
+            saveDataToStorage();
+            
+            // Update dashboard
+            updateDashboard();
+            
+            // Show success message
+            showToast('Données enregistrées avec succès', 'success');
+            
+            // Clear form
+            clearForm();
+        }
+
+        // Clear form
+        function clearForm() {
+            document.getElementById('spcForm').reset();
+            document.getElementById('date').valueAsDate = new Date();
+        }
+
+        // Delete current entry
+        function deleteCurrentEntry() {
+            const date = document.getElementById('date').value;
+            const poste = document.getElementById('poste').value;
+            const equipe = document.getElementById('equipe').value;
+            const spcSelection = document.querySelector('input[name="spcSelection"]:checked').value;
+            
+            if (!date || !poste || !equipe) {
+                showToast('Veuillez sélectionner une date, un poste et une équipe', 'warning');
+                return;
+            }
+            
+            // Find existing entry
+            const entryIndex = spcData.findIndex(e => e.date === date && e.poste === poste && e.equipe === equipe);
+            
+            if (entryIndex === -1) {
+                showToast('Aucune entrée trouvée pour ces critères', 'warning');
+                return;
+            }
+            
+            // Confirm deletion
+            if (confirm(`Êtes-vous sûr de vouloir supprimer le SPC ${spcSelection} pour cette entrée ?`)) {
+                // Delete the specific SPC or the entire entry if all SPCs are null
+                spcData[entryIndex][`spc${spcSelection}`] = null;
+                
+                // Check if all SPCs are null
+                if (!spcData[entryIndex].spc1 && !spcData[entryIndex].spc2 && !spcData[entryIndex].spc3) {
+                    spcData.splice(entryIndex, 1);
+                }
+                
+                // Save to localStorage
+                saveDataToStorage();
+                
+                // Update dashboard
+                updateDashboard();
+                
+                // Show success message
+                showToast('Entrée supprimée avec succès', 'success');
+                
+                // Clear form
+                clearForm();
+            }
+        }
+
+        // Update dashboard
+        function updateDashboard() {
+            // Get filter values
+            const filterPoste = document.getElementById('filterPoste').value;
+            const filterEquipe = document.getElementById('filterEquipe').value;
+            const filterDate = document.getElementById('filterDate').value;
+            const filterStatus = document.getElementById('filterStatus').value;
+            
+            // Filter data
+            let filteredData = spcData;
+            
+            if (filterPoste) {
+                filteredData = filteredData.filter(e => e.poste === filterPoste);
+            }
+            
+            if (filterEquipe) {
+                filteredData = filteredData.filter(e => e.equipe === filterEquipe);
+            }
+            
+            if (filterDate) {
+                filteredData = filteredData.filter(e => e.date === filterDate);
+            }
+            
+            if (filterStatus) {
+                validateAllData();
+                const errorEntryIds = validationErrors.map(err => err.entry.id);
+                
+                if (filterStatus === 'complete') {
+                    filteredData = filteredData.filter(e => 
+                        e.spc1 && e.spc2 && e.spc3 && !errorEntryIds.includes(e.id)
+                    );
+                } else if (filterStatus === 'incomplete') {
+                    filteredData = filteredData.filter(e => 
+                        !e.spc1 || !e.spc2 || !e.spc3
+                    );
+                } else if (filterStatus === 'errors') {
+                    filteredData = filteredData.filter(e => 
+                        errorEntryIds.includes(e.id)
+                    );
+                }
+            }
+            
+            // Update table
+            updateDashboardTable(filteredData);
+            
+            // Update statistics
+            updateStatistics(filteredData);
+            
+            // Update filter options
+            updateFilterOptions();
+        }
+
+        // Update dashboard table
+        function updateDashboardTable(data) {
+            const tableBody = document.getElementById('dashboardTableBody');
+            tableBody.innerHTML = '';
+            
+            // Sort data by date (newest first)
+            data.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            data.forEach(entry => {
+                const row = document.createElement('tr');
+                
+                // Date cell
+                const dateCell = document.createElement('td');
+                dateCell.textContent = entry.date;
+                row.appendChild(dateCell);
+                
+                // Poste cell
+                const posteCell = document.createElement('td');
+                posteCell.textContent = entry.poste;
+                row.appendChild(posteCell);
+                
+                // Équipe cell
+                const equipeCell = document.createElement('td');
+                equipeCell.textContent = entry.equipe;
+                row.appendChild(equipeCell);
+                
+                // SPC status cells
+                for (let i = 1; i <= 3; i++) {
+                    const spcCell = document.createElement('td');
+                    const spcDataEntry = entry[`spc${i}`];
+                    
+                    if (spcDataEntry) {
+                        const indicator = document.createElement('span');
+                        indicator.className = 'status-indicator status-green';
+                        spcCell.appendChild(indicator);
+                        spcCell.appendChild(document.createTextNode('Complet'));
+                    } else {
+                        const indicator = document.createElement('span');
+                        indicator.className = 'status-indicator status-red';
+                        spcCell.appendChild(indicator);
+                        spcCell.appendChild(document.createTextNode('Incomplet'));
+                    }
+                    
+                    row.appendChild(spcCell);
+                }
+                
+                // Validation status cell
+                const validationCell = document.createElement('td');
+                const hasErrors = validationErrors.some(err => err.entry.id === entry.id);
+                if (hasErrors) {
+                    validationCell.innerHTML = '<span class="badge bg-warning">Erreurs</span>';
+                } else {
+                    validationCell.innerHTML = '<span class="badge bg-success">Valide</span>';
+                }
+                row.appendChild(validationCell);
+                
+                // Actions cell
+                const actionsCell = document.createElement('td');
+                const editButton = document.createElement('button');
+                editButton.className = 'btn btn-sm btn-primary me-1';
+                editButton.innerHTML = '<i class="bi bi-pencil"></i>';
+                editButton.addEventListener('click', function() {
+                    loadEntryToForm(entry);
+                });
+                actionsCell.appendChild(editButton);
+                row.appendChild(actionsCell);
+                
+                tableBody.appendChild(row);
+            });
+            
+            // If no data, show a message
+            if (data.length === 0) {
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+                cell.colSpan = 8;
+                cell.className = 'text-center';
+                cell.textContent = 'Aucune donnée trouvée';
+                row.appendChild(cell);
+                tableBody.appendChild(row);
+            }
+        }
+
+        // Update statistics
+        function updateStatistics(data) {
+            let totalEntries = data.length;
+            let completeSPC = 0;
+            let incompleteSPC = 0;
+            let errorCount = 0;
+            
+            data.forEach(entry => {
+                for (let i = 1; i <= 3; i++) {
+                    if (entry[`spc${i}`]) {
+                        completeSPC++;
+                    } else {
+                        incompleteSPC++;
+                    }
+                }
+                
+                if (validationErrors.some(err => err.entry.id === entry.id)) {
+                    errorCount++;
+                }
+            });
+            
+            const totalSPC = completeSPC + incompleteSPC;
+            const completionRate = totalSPC > 0 ? Math.round((completeSPC / totalSPC) * 100) : 0;
+            
+            document.getElementById('totalReleves').textContent = totalEntries;
+            document.getElementById('spcComplets').textContent = completeSPC;
+            document.getElementById('spcIncomplets').textContent = incompleteSPC;
+            document.getElementById('validationErrors').textContent = errorCount;
+        }
+
+        // Update filter options
+        function updateFilterOptions() {
+            // Get unique postes
+            const postes = [...new Set(spcData.map(e => e.poste))].sort();
+            const filterPoste = document.getElementById('filterPoste');
+            const currentPosteValue = filterPoste.value;
+            
+            filterPoste.innerHTML = '<option value="">Tous les postes</option>';
+            postes.forEach(poste => {
+                const option = document.createElement('option');
+                option.value = poste;
+                option.textContent = poste;
+                filterPoste.appendChild(option);
+            });
+            filterPoste.value = currentPosteValue;
+            
+            // Get unique équipes
+            const equipes = [...new Set(spcData.map(e => e.equipe))].sort();
+            const filterEquipe = document.getElementById('filterEquipe');
+            const currentEquipeValue = filterEquipe.value;
+            
+            filterEquipe.innerHTML = '<option value="">Toutes les équipes</option>';
+            equipes.forEach(equipe => {
+                const option = document.createElement('option');
+                option.value = equipe;
+                option.textContent = `Équipe ${equipe}`;
+                filterEquipe.appendChild(option);
+            });
+            filterEquipe.value = currentEquipeValue;
+        }
+
+        // Load entry to form
+        function loadEntryToForm(entry) {
+            document.getElementById('date').value = entry.date;
+            document.getElementById('poste').value = entry.poste;
+            document.getElementById('equipe').value = entry.equipe;
+            
+            // Switch to saisie page
+            showPage('saisie');
+            document.querySelector('[data-page="saisie"]').classList.add('active');
+            document.querySelector('[data-page="dashboard"]').classList.remove('active');
+            
+            // Find first available SPC with data
+            for (let i = 1; i <= 3; i++) {
+                if (entry[`spc${i}`]) {
+                    document.getElementById(`spc${i}`).checked = true;
+                    loadSpcToForm(entry[`spc${i}`]);
+                    break;
+                }
+            }
+        }
+
+        // Load SPC data to form
+        function loadSpcToForm(spcDataEntry) {
+            document.getElementById('moyLmLv').value = spcDataEntry.moyLmLv || '';
+            document.getElementById('etdLmLv').value = spcDataEntry.etdLmLv || '';
+            document.getElementById('moyLdLr').value = spcDataEntry.moyLdLr || '';
+            document.getElementById('etdLdLr').value = spcDataEntry.etdLdLr || '';
+            document.getElementById('moyLargeur').value = spcDataEntry.moyLargeur || '';
+            document.getElementById('etdLargeur').value = spcDataEntry.etdLargeur || '';
+            document.getElementById('tole1').value = spcDataEntry.tole1 || '';
+            document.getElementById('tole2').value = spcDataEntry.tole2 || '';
+            document.getElementById('tole3').value = spcDataEntry.tole3 || '';
+            document.getElementById('hqt1').value = spcDataEntry.hqt1 || '';
+            document.getElementById('hqt2').value = spcDataEntry.hqt2 || '';
+            document.getElementById('hqt3').value = spcDataEntry.hqt3 || '';
+            document.getElementById('hqp1').value = spcDataEntry.hqp1 || '';
+            document.getElementById('hqp2').value = spcDataEntry.hqp2 || '';
+            document.getElementById('hqp3').value = spcDataEntry.hqp3 || '';
+        }
+
+        // Load chart type
+        function loadChartType(chartType, advancedFilters = null) {
+            currentChartType = chartType;
+            
+            // Show loading spinner
+            document.getElementById('chartLoading').classList.add('active');
+            document.getElementById('chartContent').innerHTML = '';
+            
+            // Update chart title
+            let chartTitle = '';
+            switch (chartType) {
+                case 'lm-lv':
+                    chartTitle = 'Graphiques Lm-Lv';
+                    break;
+                case 'ld-lr':
+                    chartTitle = 'Graphiques Ld-Lr';
+                    break;
+                case 'largeur':
+                    chartTitle = 'Graphiques Largeur';
+                    break;
+                case 'hqt-hqp':
+                    chartTitle = 'Graphiques HQT-HQP';
+                    break;
+            }
+            document.getElementById('chartTitle').textContent = chartTitle;
+            
+            // Get period dates
+            const periodDates = getPeriodDates(currentPeriod);
+            
+            // Get filter values
+            const filterEquipe = document.getElementById('chartEquipeFilter').value;
+            
+            // Destroy existing charts
+            Object.values(charts).forEach(chart => {
+                if (chart) chart.destroy();
+            });
+            charts = {};
+            
+            // Create chart content based on type
+            setTimeout(() => {
+                document.getElementById('chartLoading').classList.remove('active');
+                
+                // Note: filterPoste is ignored as we show all 3 shifts
+                if (filterEquipe) {
+                    // Filtered view: One tab for the selected team
+                    if (chartType === 'hqt-hqp') {
+                         createBarCharts(periodDates, filterEquipe, advancedFilters);
+                    } else {
+                         createLineCharts(chartType, periodDates, filterEquipe, advancedFilters);
+                    }
+                } else {
+                    // No filter view: One tab showing the average of all teams
+                    if (chartType === 'hqt-hqp') {
+                         createBarCharts(periodDates, null, advancedFilters);
+                    } else {
+                         createLineCharts(chartType, periodDates, null, advancedFilters);
+                    }
+                }
+
+            }, 500);
+        }
+
+        // Helper function to create tabs (MODIFIÉ pour supporter deux conteneurs de graphiques avec des IDs personnalisés)
+        function createTab(tabNav, tabContent, title, id, isActive, chart1IdPrefix, chart2IdPrefix) {
+            // Create tab
+            const tab = document.createElement('li');
+            tab.className = 'nav-item';
+            
+            const tabLink = document.createElement('a');
+            tabLink.className = `nav-link ${isActive ? 'active' : ''}`;
+            tabLink.setAttribute('data-bs-toggle', 'tab');
+            tabLink.href = `#tab-${id}`;
+            tabLink.textContent = title;
+            
+            tab.appendChild(tabLink);
+            tabNav.appendChild(tab);
+            
+            // Create tab content
+            const tabPane = document.createElement('div');
+            tabPane.className = `tab-pane fade ${isActive ? 'show active' : ''}`;
+            tabPane.id = `tab-${id}`;
+            
+            // Create chart containers using the provided prefixes
+            const chart1Container = document.createElement('div');
+            chart1Container.className = 'chart-container';
+            chart1Container.innerHTML = `<canvas id="${chart1IdPrefix}-${id}"></canvas>`;
+            
+            const chart2Container = document.createElement('div');
+            chart2Container.className = 'chart-container';
+            chart2Container.innerHTML = `<canvas id="${chart2IdPrefix}-${id}"></canvas>`;
+            
+            tabPane.appendChild(chart1Container);
+            tabPane.appendChild(chart2Container);
+            tabContent.appendChild(tabPane);
+        }
+
+        // Create line charts (MODIFIÉ pour créer une série continue avec connexion chronologique)
+        function createLineCharts(metricType, periodDates, filterEquipe, advancedFilters = null) {
+            const chartContent = document.getElementById('chartContent');
+            
+            // Determine the field names based on metricType
+            let moyField, etdField, titleMoy, titleEtd;
+            
+            switch (metricType) {
+                case 'lm-lv':
+                    moyField = 'moyLmLv'; etdField = 'etdLmLv'; titleMoy = 'Moyenne Lm-Lv'; titleEtd = 'Étendue Lm-Lv';
+                    break;
+                case 'ld-lr':
+                    moyField = 'moyLdLr'; etdField = 'etdLdLr'; titleMoy = 'Moyenne Ld-Lr'; titleEtd = 'Étendue Ld-Lr';
+                    break;
+                case 'largeur':
+                    moyField = 'moyLargeur'; etdField = 'etdLargeur'; titleMoy = 'Moyenne Largeur'; titleEtd = 'Étendue Largeur';
+                    break;
+            }
+
+            // Create tabs (only one tab if filtered, or one main "average" tab if not filtered)
+            const tabNav = document.createElement('ul');
+            tabNav.className = 'nav nav-tabs chart-tabs';
+            
+            const tabContent = document.createElement('div');
+            tabContent.className = 'tab-content';
+            
+            let tabId = filterEquipe ? `equipe-${filterEquipe}` : 'toutes-equipes';
+            let tabTitle = filterEquipe ? `Équipe ${filterEquipe}` : 'Toutes les équipes (Moyenne)';
+            
+            createTab(tabNav, tabContent, tabTitle, tabId, true, 'moy', 'etd');
+            
+            chartContent.appendChild(tabNav);
+            chartContent.appendChild(tabContent);
+            
+            // Create charts for the tab
+            setTimeout(() => {
+                if (filterEquipe) {
+                    createContinuousLineChart(`moy-${tabId}`, titleMoy, periodDates, filterEquipe, moyField, -10, 12, advancedFilters);
+                    createContinuousLineChart(`etd-${tabId}`, titleEtd, periodDates, filterEquipe, etdField, 0, 20, advancedFilters);
+                } else {
+                    createContinuousLineChart(`moy-${tabId}`, titleMoy, periodDates, null, moyField, -10, 12, advancedFilters);
+                    createContinuousLineChart(`etd-${tabId}`, titleEtd, periodDates, null, etdField, 0, 20, advancedFilters);
+                }
+            }, 100);
+        }
+
+        // Crée un graphique linéaire continu avec connexion chronologique réelle
+        function createContinuousLineChart(canvasId, title, periodDates, filterEquipe, field, minY, maxY, advancedFilters = null) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            const colors = ['#0d6efd', '#198754', '#dc3545']; // Couleurs pour SPC1, SPC2, SPC3
+            const labels = [];
+            const dataPoints = [];
+            const pointColors = [];
+            
+            // Créer une série continue de points dans l'ordre chronologique
+            // SPC1 → SPC2 → SPC3 du même poste, puis SPC1 du poste suivant, etc.
+            periodDates.forEach(date => {
+                SHIFTS.forEach(shift => {
+                    for (let spc = 1; spc <= 3; spc++) {
+                        // Créer un label descriptif
+                        const label = `${date.substring(5)} (${shift.substring(0, 1)}) - SPC${spc}`;
+                        labels.push(label);
+                        
+                        let value = null;
+                        let dataPoint = null;
+                        
+                        if (filterEquipe) {
+                            // Vue filtrée pour une équipe spécifique
+                            const entry = spcData.find(e => 
+                                e.date === date && 
+                                e.poste === shift && 
+                                e.equipe === filterEquipe && 
+                                e[`spc${spc}`]
+                            );
+                            
+                            if (entry && entry[`spc${spc}`] && entry[`spc${spc}`][field]) {
+                                value = parseFloat(entry[`spc${spc}`][field]);
+                                dataPoint = {
+                                    date: date,
+                                    poste: shift,
+                                    equipe: filterEquipe,
+                                    spc: spc,
+                                    value: value,
+                                    entry: entry
+                                };
+                                
+                                // Apply advanced filters if provided
+                                if (advancedFilters) {
+                                    if (advancedFilters.minValue !== null && value < advancedFilters.minValue) {
+                                        value = null;
+                                        dataPoint = null;
+                                    }
+                                    if (advancedFilters.maxValue !== null && value > advancedFilters.maxValue) {
+                                        value = null;
+                                        dataPoint = null;
+                                    }
+                                    
+                                    // Handle outlier filter
+                                    if (advancedFilters.outlierFilter === 'hide' && isOutlier(value, dataPoints.map(p => p ? p.value : null))) {
+                                        value = null;
+                                        dataPoint = null;
+                                    }
+                                }
+                            }
+                        } else {
+                            // Vue moyenne de toutes les équipes
+                            const entries = spcData.filter(e => 
+                                e.date === date && 
+                                e.poste === shift && 
+                                e[`spc${spc}`] &&
+                                e[`spc${spc}`][field]
+                            );
+
+                            if (entries.length > 0) {
+                                const values = entries.map(e => parseFloat(e[`spc${spc}`][field])).filter(v => !isNaN(v));
+                                
+                                // Apply advanced filters if provided
+                                if (advancedFilters) {
+                                    if (advancedFilters.minValue !== null) {
+                                        values = values.filter(v => v >= advancedFilters.minValue);
+                                    }
+                                    if (advancedFilters.maxValue !== null) {
+                                        values = values.filter(v => v <= advancedFilters.maxValue);
+                                    }
+                                    
+                                    // Handle outlier filter
+                                    if (advancedFilters.outlierFilter === 'hide') {
+                                        values = values.filter(v => !isOutlier(v, values));
+                                    }
+                                }
+                                
+                                if (values.length > 0) {
+                                    value = values.reduce((a, b) => a + b, 0) / values.length;
+                                    value = parseFloat(value.toFixed(2));
+                                    
+                                    dataPoint = {
+                                        date: date,
+                                        poste: shift,
+                                        spc: spc,
+                                        value: value,
+                                        entries: entries
+                                    };
+                                }
+                            }
+                        }
+                        
+                        dataPoints.push(dataPoint);
+                        
+                        // Définir la couleur du point selon le SPC
+                        pointColors.push(colors[spc - 1]);
+                    }
+                });
+            });
+
+            // Apply smoothing if requested
+            let smoothedData = dataPoints.map(p => p ? p.value : null);
+            if (advancedFilters && advancedFilters.smoothingFilter !== 'none') {
+                const smoothingFactor = advancedFilters.smoothingFilter === 'light' ? 0.3 : 
+                                       advancedFilters.smoothingFilter === 'medium' ? 0.5 : 0.7;
+                smoothedData = applySmoothing(smoothedData, smoothingFactor);
+            }
+
+            // Create the dataset
+            const dataset = {
+                label: filterEquipe ? `Équipe ${filterEquipe}` : 'Moyenne Équipes',
+                data: smoothedData,
+                borderColor: 'rgba(13, 110, 253, 0.8)',
+                backgroundColor: 'rgba(13, 110, 253, 0.2)',
+                tension: 0.1,
+                spanGaps: true,
+                pointRadius: advancedFilters && advancedFilters.outlierFilter === 'highlight' ? 
+                           dataPoints.map((p, i) => p && isOutlier(p.value, dataPoints.map(dp => dp ? dp.value : null)) ? 8 : 5) : 5,
+                pointHoverRadius: 7,
+                borderWidth: 2,
+                pointBackgroundColor: pointColors,
+                pointBorderColor: pointColors,
+                dataPoints: dataPoints
+            };
+            
+            // Add trend line if requested
+            const datasets = [dataset];
+            if (advancedFilters && advancedFilters.trendLineFilter !== 'none') {
+                const trendData = calculateTrendLine(smoothedData, advancedFilters.trendLineFilter);
+                
+                datasets.push({
+                    label: 'Tendance',
+                    data: trendData,
+                    borderColor: 'rgba(255, 99, 132, 0.8)',
+                    backgroundColor: 'transparent',
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    pointHoverRadius: 0,
+                    borderWidth: 2,
+                    fill: false
+                });
+            }
+            
+            // Create chart with zoom plugin
+            charts[canvasId] = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: `${title} ${filterEquipe ? `(Équipe ${filterEquipe})` : '(Moyenne de toutes les Équipes)'}`
+                        },
+                        legend: {
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    const index = context.dataIndex;
+                                    const dataPoint = dataset.dataPoints[index];
+                                    
+                                    if (dataPoint) {
+                                        let tooltipText = `Date: ${dataPoint.date}\nPoste: ${dataPoint.poste}\nSPC: ${dataPoint.spc}`;
+                                        
+                                        if (filterEquipe) {
+                                            tooltipText += `\nÉquipe: ${dataPoint.equipe}`;
+                                            tooltipText += `\nTôle 1: ${dataPoint.entry[`spc${dataPoint.spc}`].tole1 || 'N/A'}`;
+                                            tooltipText += `\nTôle 2: ${dataPoint.entry[`spc${dataPoint.spc}`].tole2 || 'N/A'}`;
+                                            tooltipText += `\nTôle 3: ${dataPoint.entry[`spc${dataPoint.spc}`].tole3 || 'N/A'}`;
+                                        } else {
+                                            tooltipText += `\nNombre d'équipes: ${dataPoint.entries.length}`;
+                                        }
+                                        
+                                        return tooltipText;
+                                    }
+                                    return '';
+                                }
+                            }
+                        },
+                        zoom: {
+                            zoom: {
+                                wheel: {
+                                    enabled: true,
+                                },
+                                pinch: {
+                                    enabled: true
+                                },
+                                mode: 'x',
+                            },
+                            pan: {
+                                enabled: isPanMode,
+                                mode: 'x',
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: minY,
+                            max: maxY
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 90,
+                                minRotation: 90,
+                                autoSkip: true,
+                                maxTicksLimit: 30
+                            }
+                        }
+                    },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const dataPoint = dataset.dataPoints[index];
+                            
+                            if (dataPoint) {
+                                if (filterEquipe) {
+                                    showDataPointDetails(dataPoint);
+                                } else {
+                                    // Show details for the first entry in the average
+                                    showDataPointDetails({
+                                        ...dataPoint.entries[0],
+                                        value: dataPoint.value
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Create bar charts (MODIFIÉ pour la nouvelle structure X-axis avec décalage temporel des SPC)
+        function createBarCharts(periodDates, filterEquipe, advancedFilters = null) {
+            const chartContent = document.getElementById('chartContent');
+            
+            // Create tabs 
+            const tabNav = document.createElement('ul');
+            tabNav.className = 'nav nav-tabs chart-tabs';
+            
+            const tabContent = document.createElement('div');
+            tabContent.className = 'tab-content';
+            
+            let tabId = filterEquipe ? `equipe-${filterEquipe}` : 'toutes-equipes';
+            let tabTitle = filterEquipe ? `Équipe ${filterEquipe}` : 'Toutes les équipes (Moyenne HQT1/HQP1)';
+            
+            // Utilise 'hqt' et 'hqp' comme préfixes pour les IDs de canvas
+            createTab(tabNav, tabContent, tabTitle, tabId, true, 'hqt', 'hqp');
+            
+            chartContent.appendChild(tabNav);
+            chartContent.appendChild(tabContent);
+            
+            // Create charts for the tab
+            setTimeout(() => {
+                if (filterEquipe) {
+                    createBarChartForEquipe(`hqt-${tabId}`, 'HQT', periodDates, filterEquipe, 'hqt', advancedFilters);
+                    createBarChartForEquipe(`hqp-${tabId}`, 'HQP', periodDates, filterEquipe, 'hqp', advancedFilters);
+                } else {
+                    createBarChartForAverage(`hqt-${tabId}`, 'HQT', periodDates, 'hqt', advancedFilters);
+                    createBarChartForAverage(`hqp-${tabId}`, 'HQP', periodDates, 'hqp', advancedFilters);
+                }
+            }, 100);
+        }
+
+        // Crée un graphique à barres pour une seule équipe (Affiche les 3 valeurs HQT/HQP x 3 SPC)
+        function createBarChartForEquipe(canvasId, title, periodDates, equipe, fieldPrefix, advancedFilters = null) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            const datasets = [];
+            // Couleurs pour SPC1, SPC2, SPC3, avec nuances pour les 1, 2, 3
+            const colors = ['#0d6efd', '#198754', '#dc3545']; 
+            const labels = [];
+            const dataPoints = { 1: [], 2: [], 3: [] }; // Pour stocker les points de données pour les tooltips
+
+            // Créer des points de données pour chaque SPC à des positions décalées dans le temps
+            // SPC1: début de poste, SPC2: milieu de poste, SPC3: fin de poste
+            periodDates.forEach(date => {
+                SHIFTS.forEach(shift => {
+                    // Créer des labels pour chaque SPC avec décalage temporel
+                    // SPC1: 00:00, SPC2: 04:00, SPC3: 08:00 (pour un poste de 8h)
+                    labels.push(`${date.substring(5)} (${shift.substring(0, 1)}) - SPC1`);
+                    labels.push(`${date.substring(5)} (${shift.substring(0, 1)}) - SPC2`);
+                    labels.push(`${date.substring(5)} (${shift.substring(0, 1)}) - SPC3`);
+                    
+                    // Pour chaque SPC, trouver l'entrée correspondante
+                    for (let spc = 1; spc <= 3; spc++) {
+                        const entry = spcData.find(e => 
+                            e.date === date && 
+                            e.poste === shift && 
+                            e.equipe === equipe && 
+                            e[`spc${spc}`]
+                        );
+                        
+                        // S'assurer que les valeurs sont des nombres
+                        const getValue = (field) => {
+                            if (entry && entry[`spc${spc}`] && entry[`spc${spc}`][field]) {
+                                return parseFloat(entry[`spc${spc}`][field]);
+                            }
+                            return null;
+                        };
+                        
+                        let value1 = getValue(`${fieldPrefix}1`);
+                        let value2 = getValue(`${fieldPrefix}2`);
+                        let value3 = getValue(`${fieldPrefix}3`);
+                        
+                        // Apply advanced filters if provided
+                        if (advancedFilters) {
+                            if (advancedFilters.minValue !== null) {
+                                if (value1 !== null && value1 < advancedFilters.minValue) value1 = null;
+                                if (value2 !== null && value2 < advancedFilters.minValue) value2 = null;
+                                if (value3 !== null && value3 < advancedFilters.minValue) value3 = null;
+                            }
+                            if (advancedFilters.maxValue !== null) {
+                                if (value1 !== null && value1 > advancedFilters.maxValue) value1 = null;
+                                if (value2 !== null && value2 > advancedFilters.maxValue) value2 = null;
+                                if (value3 !== null && value3 > advancedFilters.maxValue) value3 = null;
+                            }
+                            
+                            // Handle outlier filter
+                            if (advancedFilters.outlierFilter === 'hide') {
+                                if (value1 !== null && isOutlier(value1, [value1])) value1 = null;
+                                if (value2 !== null && isOutlier(value2, [value2])) value2 = null;
+                                if (value3 !== null && isOutlier(value3, [value3])) value3 = null;
+                            }
+                        }
+                        
+                        // Ajouter la valeur à la position appropriée (décalée dans le temps)
+                        // Pour SPC1: position 0, 3, 6, ...
+                        // Pour SPC2: position 1, 4, 7, ...
+                        // Pour SPC3: position 2, 5, 8, ...
+                        const baseIndex = (labels.length - 3) / 3;
+                        const spcIndex = baseIndex * 3 + (spc - 1);
+                        
+                        // S'assurer que le tableau a la bonne taille
+                        if (!datasets[spc]) {
+                            datasets[spc] = [];
+                            dataPoints[spc] = [];
+                        }
+                        
+                        while (datasets[spc].length <= spcIndex) {
+                            datasets[spc].push(null);
+                            dataPoints[spc].push(null);
+                        }
+                        
+                        // Créer les datasets pour ce SPC (3 barres par point X)
+                        if (!datasets[spc][spcIndex]) {
+                            datasets[spc][spcIndex] = {
+                                value1: value1,
+                                value2: value2,
+                                value3: value3,
+                                entry: entry
+                            };
+                        }
+                        
+                        dataPoints[spc][spcIndex] = {
+                            date: date,
+                            poste: shift,
+                            equipe: equipe,
+                            spc: spc,
+                            value1: value1,
+                            value2: value2,
+                            value3: value3,
+                            entry: entry
+                        };
+                    }
+                });
+            });
+            
+            // Préparer les données pour Chart.js
+            const chartDatasets = [];
+            const chartData = { 1: [], 2: [], 3: [] };
+            
+            // Pour chaque SPC, créer 3 datasets (un pour chaque valeur HQT/HQP)
+            for (let spc = 1; spc <= 3; spc++) {
+                // Extraire les valeurs pour chaque position
+                const values1 = [];
+                const values2 = [];
+                const values3 = [];
+                
+                for (let i = 0; i < datasets[spc].length; i++) {
+                    if (datasets[spc][i]) {
+                        values1.push(datasets[spc][i].value1);
+                        values2.push(datasets[spc][i].value2);
+                        values3.push(datasets[spc][i].value3);
+                    } else {
+                        values1.push(null);
+                        values2.push(null);
+                        values3.push(null);
+                    }
+                }
+                
+                // Créer les datasets pour ce SPC
+                chartDatasets.push({
+                    label: `SPC${spc} ${title} 1`,
+                    data: values1,
+                    backgroundColor: colors[spc - 1],
+                    stack: `stack-s${spc}`,
+                    dataPoints: dataPoints[spc]
+                });
+                
+                chartDatasets.push({
+                    label: `SPC${spc} ${title} 2`,
+                    data: values2,
+                    backgroundColor: colors[spc - 1] + 'CC',
+                    stack: `stack-s${spc}`,
+                    dataPoints: dataPoints[spc]
+                });
+                
+                chartDatasets.push({
+                    label: `SPC${spc} ${title} 3`,
+                    data: values3,
+                    backgroundColor: colors[spc - 1] + '99',
+                    stack: `stack-s${spc}`,
+                    dataPoints: dataPoints[spc]
+                });
+            }
+            
+            // Create chart with zoom plugin
+            charts[canvasId] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: chartDatasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: `${title} (Équipe ${equipe})`
+                        },
+                        legend: {
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    const datasetIndex = context.datasetIndex;
+                                    const index = context.dataIndex;
+                                    const dataPoint = context.dataset.dataPoints[index];
+                                    
+                                    if (dataPoint) {
+                                        return `Date: ${dataPoint.date}\nPoste: ${dataPoint.poste}\nÉquipe: ${dataPoint.equipe}\nSPC: ${dataPoint.spc}\nTôle 1: ${dataPoint.entry ? dataPoint.entry[`spc${dataPoint.spc}`].tole1 || 'N/A' : 'N/A'}\nTôle 2: ${dataPoint.entry ? dataPoint.entry[`spc${dataPoint.spc}`].tole2 || 'N/A' : 'N/A'}\nTôle 3: ${dataPoint.entry ? dataPoint.entry[`spc${dataPoint.spc}`].tole3 || 'N/A' : 'N/A'}`;
+                                    }
+                                    return '';
+                                }
+                            }
+                        },
+                        zoom: {
+                            zoom: {
+                                wheel: {
+                                    enabled: true,
+                                },
+                                pinch: {
+                                    enabled: true
+                                },
+                                mode: 'x',
+                            },
+                            pan: {
+                                enabled: isPanMode,
+                                mode: 'x',
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: false, // Important pour voir les 9 barres séparément (3x3)
+                            ticks: {
+                                maxRotation: 90,
+                                minRotation: 90,
+                                autoSkip: true,
+                                maxTicksLimit: 30
+                            }
+                        },
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const datasetIndex = elements[0].datasetIndex;
+                            const index = elements[0].index;
+                            const dataPoint = chartDatasets[datasetIndex].dataPoints[index];
+                            
+                            if (dataPoint) {
+                                showDataPointDetails(dataPoint);
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Crée un graphique à barres pour la moyenne (Affiche la moyenne HQT/HQP 1 de toutes les équipes)
+        function createBarChartForAverage(canvasId, title, periodDates, fieldPrefix, advancedFilters = null) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            const datasets = [];
+            const colors = ['#0d6efd', '#198754', '#dc3545']; // Couleurs pour SPC1, SPC2, SPC3
+            const labels = [];
+            const datasetsData = { 1: [], 2: [], 3: [] }; // Seulement HQT/HQP 1 pour la moyenne
+            const dataPoints = { 1: [], 2: [], 3: [] }; // Pour stocker les points de données pour les tooltips
+
+            // Créer des points de données pour chaque SPC à des positions décalées dans le temps
+            // SPC1: début de poste, SPC2: milieu de poste, SPC3: fin de poste
+            periodDates.forEach(date => {
+                SHIFTS.forEach(shift => {
+                    // Créer des labels pour chaque SPC avec décalage temporel
+                    // SPC1: 00:00, SPC2: 04:00, SPC3: 08:00 (pour un poste de 8h)
+                    labels.push(`${date.substring(5)} (${shift.substring(0, 1)}) - SPC1`);
+                    labels.push(`${date.substring(5)} (${shift.substring(0, 1)}) - SPC2`);
+                    labels.push(`${date.substring(5)} (${shift.substring(0, 1)}) - SPC3`);
+                    
+                    // Pour chaque SPC, trouver toutes les entrées correspondantes
+                    for (let spc = 1; spc <= 3; spc++) {
+                        // Trouver TOUTES les entrées pour cette date/poste
+                        const entries = spcData.filter(e => 
+                            e.date === date && 
+                            e.poste === shift && 
+                            e[`spc${spc}`] &&
+                            e[`spc${spc}`][`${fieldPrefix}1`]
+                        );
+
+                        let avgValue = null;
+                        let dataPoint = null;
+                        
+                        if (entries.length > 0) {
+                            const values = entries.map(e => parseFloat(e[`spc${spc}`][`${fieldPrefix}1`])).filter(v => !isNaN(v));
+                            
+                            // Apply advanced filters if provided
+                            if (advancedFilters) {
+                                if (advancedFilters.minValue !== null) {
+                                    values = values.filter(v => v >= advancedFilters.minValue);
+                                }
+                                if (advancedFilters.maxValue !== null) {
+                                    values = values.filter(v => v <= advancedFilters.maxValue);
+                                }
+                                
+                                // Handle outlier filter
+                                if (advancedFilters.outlierFilter === 'hide') {
+                                    values = values.filter(v => !isOutlier(v, values));
+                                }
+                            }
+                            
+                            if (values.length > 0) {
+                                avgValue = values.reduce((a, b) => a + b, 0) / values.length;
+                                avgValue = parseFloat(avgValue.toFixed(2));
+                                
+                                dataPoint = {
+                                    date: date,
+                                    poste: shift,
+                                    spc: spc,
+                                    value: avgValue,
+                                    entries: entries
+                                };
+                            }
+                        }
+                        
+                        // Ajouter la valeur à la position appropriée (décalée dans le temps)
+                        // Pour SPC1: position 0, 3, 6, ...
+                        // Pour SPC2: position 1, 4, 7, ...
+                        // Pour SPC3: position 2, 5, 8, ...
+                        const baseIndex = (labels.length - 3) / 3;
+                        const spcIndex = baseIndex * 3 + (spc - 1);
+                        
+                        // S'assurer que le tableau a la bonne taille
+                        while (datasetsData[spc].length <= spcIndex) {
+                            datasetsData[spc].push(null);
+                            dataPoints[spc].push(null);
+                        }
+                        
+                        datasetsData[spc][spcIndex] = avgValue;
+                        dataPoints[spc][spcIndex] = dataPoint;
+                    }
+                });
+            });
+
+            // Créer les datasets finaux (uniquement la moyenne HQT/HQP 1)
+            for (let spc = 1; spc <= 3; spc++) {
+                const pointRadius = advancedFilters && advancedFilters.outlierFilter === 'highlight' ? 
+                                   datasetsData[spc].map(v => v !== null && isOutlier(v, datasetsData[spc]) ? 8 : 5) : 5;
+                
+                datasets.push({
+                    label: `SPC${spc} ${title} 1 (Moyenne Équipes)`,
+                    data: datasetsData[spc],
+                    backgroundColor: colors[spc - 1],
+                    borderColor: colors[spc - 1],
+                    borderWidth: 1,
+                    dataPoints: dataPoints[spc]
+                });
+            }
+            
+            // Create chart with zoom plugin
+            charts[canvasId] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: `${title} (Moyenne de toutes les Équipes)`
+                        },
+                        legend: {
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    const datasetIndex = context.datasetIndex;
+                                    const index = context.dataIndex;
+                                    const dataPoint = context.dataset.dataPoints[index];
+                                    
+                                    if (dataPoint) {
+                                        return `Date: ${dataPoint.date}\nPoste: ${dataPoint.poste}\nSPC: ${dataPoint.spc}\nNombre d'équipes: ${dataPoint.entries.length}`;
+                                    }
+                                    return '';
+                                }
+                            }
+                        },
+                        zoom: {
+                            zoom: {
+                                wheel: {
+                                    enabled: true,
+                                },
+                                pinch: {
+                                    enabled: true
+                                },
+                                mode: 'x',
+                            },
+                            pan: {
+                                enabled: isPanMode,
+                                mode: 'x',
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: false,
+                            ticks: {
+                                maxRotation: 90,
+                                minRotation: 90,
+                                autoSkip: true,
+                                maxTicksLimit: 30
+                            }
+                        },
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const datasetIndex = elements[0].datasetIndex;
+                            const index = elements[0].index;
+                            const dataPoint = datasets[datasetIndex].dataPoints[index];
+                            
+                            if (dataPoint) {
+                                // Show details for the first entry in the average
+                                showDataPointDetails({
+                                    ...dataPoint.entries[0],
+                                    value: dataPoint.value
+                                });
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Helper function to check if a value is an outlier
+        function isOutlier(value, data) {
+            if (!value || !data || data.length < 3) return false;
+            
+            const validValues = data.filter(v => v !== null);
+            if (validValues.length < 3) return false;
+            
+            // Calculate Q1 and Q3
+            const sorted = [...validValues].sort((a, b) => a - b);
+            const q1Index = Math.floor(sorted.length * 0.25);
+            const q3Index = Math.floor(sorted.length * 0.75);
+            const q1 = sorted[q1Index];
+            const q3 = sorted[q3Index];
+            const iqr = q3 - q1;
+            
+            // Define outlier boundaries
+            const lowerBound = q1 - 1.5 * iqr;
+            const upperBound = q3 + 1.5 * iqr;
+            
+            return value < lowerBound || value > upperBound;
+        }
+
+        // Helper function to apply smoothing to data
+        function applySmoothing(data, factor) {
+            if (!data || data.length < 3) return data;
+            
+            const smoothed = [...data];
+            for (let i = 1; i < smoothed.length - 1; i++) {
+                if (smoothed[i] !== null && smoothed[i-1] !== null && smoothed[i+1] !== null) {
+                    smoothed[i] = smoothed[i] * (1 - factor) + 
+                                 (smoothed[i-1] + smoothed[i+1]) / 2 * factor;
+                }
+            }
+            return smoothed;
+        }
+
+        // Helper function to calculate trend line
+        function calculateTrendLine(data, type) {
+            if (!data || data.length < 2) return data;
+            
+            const validData = data.map((v, i) => ({ x: i, y: v })).filter(p => p.y !== null);
+            if (validData.length < 2) return data;
+            
+            let trendData = [];
+            
+            if (type === 'linear') {
+                // Calculate linear regression
+                const n = validData.length;
+                let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+                
+                validData.forEach(point => {
+                    sumX += point.x;
+                    sumY += point.y;
+                    sumXY += point.x * point.y;
+                    sumX2 += point.x * point.x;
+                });
+                
+                const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+                const intercept = (sumY - slope * sumX) / n;
+                
+                // Generate trend line data
+                for (let i = 0; i < data.length; i++) {
+                    trendData.push(slope * i + intercept);
+                }
+            } else if (type === 'polynomial') {
+                // Calculate polynomial regression (degree 2)
+                const n = validData.length;
+                let sumX = 0, sumX2 = 0, sumX3 = 0, sumX4 = 0;
+                let sumY = 0, sumXY = 0, sumX2Y = 0;
+                
+                validData.forEach(point => {
+                    const x = point.x;
+                    const y = point.y;
+                    sumX += x;
+                    sumX2 += x * x;
+                    sumX3 += x * x * x;
+                    sumX4 += x * x * x * x;
+                    sumY += y;
+                    sumXY += x * y;
+                    sumX2Y += x * x * y;
+                });
+                
+                // Solve the system of equations for a, b, c in y = ax² + bx + c
+                const denominator = n * (sumX2 * sumX4 - sumX3 * sumX3) - 
+                                   sumX * (sumX * sumX4 - sumX2 * sumX3) + 
+                                   sumX2 * (sumX * sumX3 - sumX2 * sumX2);
+                
+                if (Math.abs(denominator) > 0.0001) {
+                    const a = (sumY * (sumX2 * sumX4 - sumX3 * sumX3) - 
+                             sumX * (sumXY * sumX4 - sumX2 * sumX3) + 
+                             sumX2 * (sumXY * sumX3 - sumX2 * sumX2Y)) / denominator;
+                    
+                    const b = (n * (sumXY * sumX4 - sumX2 * sumX3) - 
+                             sumY * (sumX * sumX4 - sumX2 * sumX3) + 
+                             sumX2 * (sumX * sumX3 - sumX2 * sumX2)) / denominator;
+                    
+                    const c = (n * (sumX2 * sumX2Y - sumXY * sumX3) - 
+                             sumX * (sumX * sumX2Y - sumXY * sumX2) + 
+                             sumY * (sumX * sumX3 - sumX2 * sumX2)) / denominator;
+                    
+                    // Generate trend line data
+                    for (let i = 0; i < data.length; i++) {
+                        trendData.push(a * i * i + b * i + c);
+                    }
+                } else {
+                    // Fallback to linear regression if denominator is too small
+                    return calculateTrendLine(data, 'linear');
+                }
+            }
+            
+            return trendData;
+        }
+
+        // Export data
+        function exportData() {
+            const dataStr = JSON.stringify(spcData, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `spc_data_${formatDate(new Date())}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            showToast('Données exportées avec succès', 'success');
+        }
+
+        // Import data
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const importedData = JSON.parse(event.target.result);
+                    
+                    if (Array.isArray(importedData)) {
+                        spcData = importedData;
+                        saveDataToStorage();
+                        updateDashboard();
+                        showToast('Données importées avec succès', 'success');
+                    } else {
+                        showToast('Format de fichier invalide', 'danger');
+                    }
+                } catch (error) {
+                    showToast('Erreur lors de l\'importation des données', 'danger');
+                    console.error(error);
+                }
+            };
+            
+            reader.readAsText(file);
+            
+            // Reset file input
+            e.target.value = '';
+        }
+
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            const toastContainer = document.querySelector('.toast-container');
+            
+            const toast = document.createElement('div');
+            toast.className = `toast custom-toast align-items-center text-white bg-${type} border-0`;
+            toast.setAttribute('role', 'alert');
+            toast.setAttribute('aria-live', 'assertive');
+            toast.setAttribute('aria-atomic', 'true');
+            
+            const toastBody = document.createElement('div');
+            toastBody.className = 'd-flex';
+            
+            const toastContent = document.createElement('div');
+            toastContent.className = 'toast-body';
+            toastContent.textContent = message;
+            
+            const closeButton = document.createElement('button');
+            closeButton.type = 'button';
+            closeButton.className = 'btn-close btn-close-white me-2 m-auto';
+            closeButton.setAttribute('data-bs-dismiss', 'toast');
+            closeButton.setAttribute('aria-label', 'Close');
+            
+            toastBody.appendChild(toastContent);
+            toastBody.appendChild(closeButton);
+            toast.appendChild(toastBody);
+            toastContainer.appendChild(toast);
+            
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+            
+            // Remove toast after it's hidden
+            toast.addEventListener('hidden.bs.toast', function() {
+                toast.remove();
+            });
+        }
+    </script>
+</body>
+</html>
